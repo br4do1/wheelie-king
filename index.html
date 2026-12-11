@@ -293,11 +293,19 @@ const SHAPES = {
     front: [['paint', [[1.21, 0.56], [1.61, 0.43], [1.59, 0.41], [1.19, 0.52]]],                   // high front fender
             ['black', [[1.20, 0.86], [1.11, 0.87], [1.11, 0.63], [1.20, 0.62]]]] },               // headlight plate
 };
-// No usable Varg photo could be fetched: its profile reuses the Ultra layout (scaled to the Varg wheelbase) with a skid plate and plain white number plate.
-SHAPES.varg = { ...SHAPES.ultra, lamp: null,
-  layers: [...SHAPES.ultra.layers, ['black', [[0.55, 0.06], [0.98, 0.04], [0.96, -0.02], [0.60, 0.00]]]],
-  front: [SHAPES.ultra.front[0], ['white', SHAPES.ultra.front[1][1]]] };
-
+// Varg profile traced from a Sketchfab model preview ("Stark Varg Mx1", CC-BY) used as a drawing reference only.
+const T_VARG = [-0.18, 0.69];
+SHAPES.varg = { wb: 1.487, tail: T_VARG, arm: 'alloy', piv: [0.54, 0.19], mot: [0.60, 0.17], shock: [[0.50, 0.52], [0.46, 0.22]],
+  top: [1.20, 0.86], clamp: [1.15, 0.94], grip: [1.07, 1.0], lamp: null, peg: [0.52, 0.12], hip: [0.50, 0.74],
+  layers: [
+    ['alloy', [[1.01, 0.51], [0.57, 0.51], [0.59, 0.10], [0.98, 0.12]]],                                        // battery + motor block
+    ['black', [[1.00, 0.22], [1.00, 0.10], [0.62, 0.02], [0.64, 0.10]]],                                        // skid plate
+    ['paint', [T_VARG, [0.04, 0.64], [0.25, 0.44], [0.41, 0.31], [0.44, 0.52], [0.59, 0.52], [0.74, 0.48], [0.84, 0.50], [1.00, 0.62], [1.08, 0.70], [1.00, 0.80], [0.99, 0.83]]], // one-piece body
+    ['paint', [[1.08, 0.64], [1.00, 0.62], [0.99, 0.38], [1.05, 0.36]]],                                        // lower shroud
+    ['seat',  [[0.02, 0.70], [0.99, 0.83], [1.00, 0.78], [0.04, 0.65]]],
+  ],
+  front: [['paint', [[1.13, 0.68], [1.69, 0.58], [1.63, 0.55], [1.12, 0.62]]],                                 // long front fender
+          ['white', [[1.30, 0.98], [1.20, 0.99], [1.20, 0.70], [1.30, 0.68]]]] };                             // number plate
 function drawMoto(g, b, col, pose) {
   const sh = SHAPES[b.style], k = b.wb / sh.wb, q = p => [p[0] * k, p[1] * k], fa = [b.wb, b.rf - b.r];
   const C = { paint: col.frame, alloy: '#c3c7cc', black: '#1c1c1f', dark: '#26262b', frame: '#2e2e33', seat: '#141414', white: '#f2f2f2', grey: '#8a8a90' };
