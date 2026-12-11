@@ -93,13 +93,13 @@ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'
 // Names are made up on purpose: real brand names are trademarks.
 const BIKES = [
   { id: 'zap',   name: 'Zap Cruiser', type: 'pedal', desc: 'Pedal-assist e-bike. Slow, forgiving, perfect to learn on.', price: 0,    power: 13, weight: 11, damp: 5.5, top: 9,  accel: 4,  wb: 1.10, r: 0.34, rf: 0.34 },
-  { id: 'bee',   name: 'Volt Bee',    type: 'moto',  desc: 'Light electric dirt bike. Pops up easy, twitchy at the top.', price: 400,  power: 15, weight: 12, damp: 5.7, top: 13, accel: 6,  wb: 1.255, r: 0.32, rf: 0.33, seatH: 0.83, gc: 0.27, style: 'lbx' },
-  { id: 'sting', name: 'Stinger X',   type: 'moto',  desc: 'Bigger battery, more torque. The all-rounder.',               price: 900,  power: 16, weight: 12.5, damp: 6.2, top: 15, accel: 7,  wb: 1.25, r: 0.33, rf: 0.33, seatH: 0.84, gc: 0.30, style: 'sting' },
-  { id: 'ultra', name: 'Ultra Bolt',  type: 'moto',  desc: 'Heavy and stupid torquey. Stable, but hard to save.',         price: 1800, power: 18, weight: 14, damp: 7.2, top: 18, accel: 8,  wb: 1.38, r: 0.34, rf: 0.34, seatH: 0.91, gc: 0.318, style: 'ultra' },
-  { id: 'temp',  name: 'Tempest 80',  type: 'mx',    desc: 'Full-size electric motocross. Absolutely unhinged.',          price: 3500, power: 20, weight: 13, damp: 7.2, top: 22, accel: 10, wb: 1.487, r: 0.34, rf: 0.36, seatH: 0.96, gc: 0.34, style: 'varg' },
+  { id: 'bee',   name: 'Volt Bee',    type: 'moto',  desc: 'Light electric dirt bike. Pops up easy, twitchy at the top.', price: 400,  power: 15, weight: 12, damp: 5.7, top: 13, accel: 6,  wb: 1.255, r: 0.31, rf: 0.33, style: 'lbx' },
+  { id: 'sting', name: 'Stinger X',   type: 'moto',  desc: 'Bigger battery, more torque. The all-rounder.',               price: 900,  power: 16, weight: 12.5, damp: 6.2, top: 15, accel: 7,  wb: 1.25, r: 0.31, rf: 0.31, style: 'sting' },
+  { id: 'ultra', name: 'Ultra Bolt',  type: 'moto',  desc: 'Heavy and stupid torquey. Stable, but hard to save.',         price: 1800, power: 18, weight: 14, damp: 7.2, top: 18, accel: 8,  wb: 1.38, r: 0.33, rf: 0.33, style: 'ultra' },
+  { id: 'temp',  name: 'Tempest 80',  type: 'mx',    desc: 'Full-size electric motocross. Absolutely unhinged.',          price: 3500, power: 20, weight: 13, damp: 7.2, top: 22, accel: 10, wb: 1.487, r: 0.34, rf: 0.37, style: 'varg' },
 ];
 const COLORS = ['#ff3b3b', '#ff8c1a', '#ffd400', '#2ecc71', '#1e90ff', '#9b59b6', '#ff4fa3', '#eeeeee', '#333333'];
-const PARTS = [['frame', 'Frame'], ['jersey', 'Jersey'], ['helmet', 'Helmet'], ['rims', 'Rims']];
+const PARTS = [['frame', 'Paint'], ['jersey', 'Jersey'], ['helmet', 'Helmet'], ['rims', 'Rims']];
 const UPS = [['motor', 'Motor'], ['susp', 'Suspension'], ['bal', 'Balance']];
 const upCost = lvl => 200 * (lvl + 1);
 
@@ -122,7 +122,7 @@ try { const s = JSON.parse(localStorage.getItem('wheelieKing2')); save = { ...DE
 catch { save = { ...DEF, col: { ...DEF.col } }; }
 const persist = () => { try { localStorage.setItem('wheelieKing2', JSON.stringify(save)); } catch {} };
 const getUp = id => (save.up[id] ||= { motor: 0, susp: 0, bal: 0 });
-const tailTip = b => { const st = b.seatH - b.r; return b.type === 'pedal' ? null : (b.style === 'ultra' || b.style === 'varg') ? [-0.4, st - 0.02] : [-0.26, st - 0.09]; };
+const tailTip = b => { if (b.type === 'pedal') return null; const sh = SHAPES[b.style], k = b.wb / sh.wb; return [sh.tail[0] * k, sh.tail[1] * k]; };
 function bentTip(b, ang = 0) {
   const t = tailTip(b), c = Math.cos(ang), sn = Math.sin(ang), below = -(b.r + t[0] * sn + t[1] * c);
   return below > 0 ? [t[0] + sn * below, t[1] + c * below] : t;   // push the tip straight up (world) onto the road
@@ -249,49 +249,79 @@ function wheel(g, x, y, r, rim, spin, knobby) {
 const shrink = (pts, f) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
   return pts.map(p => [cx + (p[0] - cx) * f, cy + (p[1] - cy) * f]); };
 function polyO(g, pts, c) { poly(g, pts, c); g.strokeStyle = '#111'; g.lineWidth = 0.018; g.stroke(); }
-// Built from each bike's published wheelbase, seat height, ground clearance and wheel sizes (meters, rear axle = origin).
+// Side profiles traced from manufacturer product photos (meters, rear axle = origin, y up), scaled to each real wheelbase.
+// Layers draw back to front; `front` layers go over the fork. The tail point is shared so the fender can flex on the road.
+const T_LBX = [0.026, 0.58], T_STING = [-0.02, 0.58], T_ULTRA = [-0.24, 0.72];
+const SHAPES = {
+  lbx: { wb: 1.255, tail: T_LBX, arm: 'alloy', piv: [0.41, 0.15], mot: [0.55, 0.085], shock: [[0.47, 0.42], [0.39, 0.21]],
+    top: [0.89, 0.69], clamp: [0.87, 0.81], grip: [0.76, 0.91], lamp: [0.99, 0.72], peg: [0.40, 0.085], hip: [0.33, 0.55],
+    layers: [
+      ['alloy', [[0.49, 0.47], [0.55, 0.45], [0.44, 0.13], [0.37, 0.15]]],                         // rear frame spar
+      ['alloy', [[0.29, 0.47], [0.49, 0.45], [0.49, 0.43], [0.29, 0.45]]],                         // subframe
+      ['black', [[0.15, 0.32], [0.23, 0.20], [0.21, 0.18], [0.13, 0.30]]],                         // rear mudguard
+      ['grey',  [[0.32, 0.45], [0.36, 0.45], [0.36, 0.35], [0.32, 0.35]]],                         // plate holder
+      ['dark',  [[0.51, 0.46], [0.78, 0.47], [0.75, 0.15], [0.47, 0.16]]],                         // battery
+      ['paint', [[0.53, 0.40], [0.76, 0.44], [0.75, 0.36], [0.52, 0.30]]],                         // battery graphics
+      ['paint', [[0.50, 0.26], [0.74, 0.33], [0.74, 0.27], [0.49, 0.20]]],
+      ['alloy', [[0.78, 0.47], [0.82, 0.45], [0.78, 0.13], [0.74, 0.13]]],                         // front downtube
+      ['alloy', [[0.40, 0.11], [0.78, 0.13], [0.78, 0.04], [0.49, 0.02]]],                         // lower cradle
+      ['alloy', [[0.55, 0.51], [0.87, 0.61], [0.92, 0.50], [0.78, 0.45], [0.56, 0.45]]],           // top spar
+      ['seat',  [T_LBX, [0.23, 0.57], [0.53, 0.54], [0.55, 0.51], [0.53, 0.48], [0.29, 0.47], [0.08, 0.55]]],
+    ], front: [] },
+  sting: { wb: 1.25, tail: T_STING, arm: 'black', piv: [0.47, 0.10], mot: [0.60, 0.09], shock: [[0.39, 0.34], [0.43, 0.11]],
+    top: [0.92, 0.69], clamp: [0.90, 0.75], grip: [0.89, 0.80], lamp: [0.99, 0.68], peg: [0.50, 0.04], hip: [0.33, 0.52],
+    layers: [
+      ['black', [[0.45, 0.45], [0.22, 0.50], [0.22, 0.48], [0.45, 0.43]]],                         // subframe
+      ['black', [[0.30, 0.36], [0.19, 0.29], [0.20, 0.27], [0.32, 0.33]]],                         // rear flap
+      ['frame', [[0.86, 0.53], [0.50, 0.47], [0.45, 0.27], [0.50, 0.07], [0.78, 0.00], [0.85, 0.27]]],
+      ['dark',  [[0.80, 0.45], [0.52, 0.44], [0.50, 0.12], [0.77, 0.08]]],                         // battery
+      ['paint', [[0.82, 0.45], [0.50, 0.46], [0.52, 0.23], [0.79, 0.22]]],                         // side panel
+      ['paint', [[0.56, 0.52], [0.73, 0.60], [0.89, 0.57], [0.85, 0.46], [0.56, 0.45]]],           // tank cover
+      ['seat',  [T_STING, [0.22, 0.55], [0.53, 0.50], [0.57, 0.47], [0.55, 0.44], [0.27, 0.47], [0.04, 0.53]]],
+    ],
+    front: [['paint', [[0.96, 0.49], [1.35, 0.47], [1.34, 0.44], [0.95, 0.44]]]] },                // high front fender
+  ultra: { wb: 1.38, tail: T_ULTRA, arm: 'black', piv: [0.52, 0.13], mot: [0.66, 0.10], shock: [[0.57, 0.38], [0.51, 0.22]],
+    top: [1.10, 0.73], clamp: [1.05, 0.81], grip: [0.97, 0.88], lamp: [1.17, 0.72], peg: [0.52, 0.03], hip: [0.45, 0.62],
+    layers: [
+      ['frame', [[0.99, 0.63], [0.58, 0.53], [0.49, 0.36], [0.58, 0.11], [0.95, 0.07], [1.00, 0.44]]],
+      ['dark',  [[0.97, 0.44], [0.68, 0.43], [0.66, 0.18], [0.95, 0.16]]],                         // battery
+      ['paint', [[0.49, 0.53], [-0.21, 0.68], [0.49, 0.42]]],                                       // side panel
+      ['seat',  [T_ULTRA, [-0.02, 0.69], [0.49, 0.62], [0.85, 0.60], [0.87, 0.58], [0.80, 0.53], [0.49, 0.53], [0.08, 0.60], [-0.21, 0.69]]],
+      ['paint', [[0.85, 0.65], [0.58, 0.61], [0.58, 0.48], [0.85, 0.44]]],                         // tank
+      ['paint', [[1.11, 0.63], [0.85, 0.65], [0.85, 0.44], [0.99, 0.42]]],                         // shroud
+    ],
+    front: [['paint', [[1.21, 0.56], [1.61, 0.43], [1.59, 0.41], [1.19, 0.52]]],                   // high front fender
+            ['black', [[1.20, 0.86], [1.11, 0.87], [1.11, 0.63], [1.20, 0.62]]]] },               // headlight plate
+};
+// No usable Varg photo could be fetched: its profile reuses the Ultra layout (scaled to the Varg wheelbase) with a skid plate and plain white number plate.
+SHAPES.varg = { ...SHAPES.ultra, lamp: null,
+  layers: [...SHAPES.ultra.layers, ['black', [[0.55, 0.06], [0.98, 0.04], [0.96, -0.02], [0.60, 0.00]]]],
+  front: [SHAPES.ultra.front[0], ['white', SHAPES.ultra.front[1][1]]] };
+
 function drawMoto(g, b, col, pose) {
-  const wb = b.wb, st = b.seatH - b.r, yb = b.gc - b.r, fa = [wb, b.rf - b.r], P = (fx, y) => [wb * fx, y];
-  const mx = b.style === 'ultra' || b.style === 'varg', plastic = col.frame, frameC = b.style === 'lbx' ? col.frame : '#2a2a2e';
+  const sh = SHAPES[b.style], k = b.wb / sh.wb, q = p => [p[0] * k, p[1] * k], fa = [b.wb, b.rf - b.r];
+  const C = { paint: col.frame, alloy: '#c3c7cc', black: '#1c1c1f', dark: '#26262b', frame: '#2e2e33', seat: '#141414', white: '#f2f2f2', grey: '#8a8a90' };
+  const tip = bentTip(b, pose.ang), P = pts => pts.map(p => p === sh.tail ? tip : q(p));
   wheel(g, 0, 0, b.r, col.rims, pose.spin, true); wheel(g, fa[0], fa[1], b.rf, col.rims, pose.spin * b.r / b.rf, true);
-  const H1 = [wb - 0.27, st + 0.2], H2 = [wb - 0.2, st], piv = P(0.44, yb + 0.15), mot = P(0.53, yb + 0.09);
-  line(g, [0, 0.085], [mot[0], mot[1] + 0.05], 0.016, '#555'); line(g, [0, -0.085], [mot[0], mot[1] - 0.05], 0.016, '#555');
+  const mot = q(sh.mot), piv = q(sh.piv);
+  line(g, [0, 0.085], [mot[0], mot[1] + 0.045], 0.016, '#555'); line(g, [0, -0.085], [mot[0], mot[1] - 0.045], 0.016, '#555');
   ring(g, [0, 0], 0.085, 0.02, '#777');
-  polyO(g, [[0, 0.04], [piv[0], piv[1] + 0.055], [piv[0], piv[1] - 0.05], [0, -0.04]], '#a7adb4');          // swingarm
-  const s0 = P(0.38, st - 0.07), s1 = P(0.3, yb + 0.17);
-  line(g, s0, s1, 0.04, '#222'); g.setLineDash([0.018, 0.014]); line(g, s0, s1, 0.08, '#f5c400'); g.setLineDash([]);
-  const fr = [H1, H2, P(0.72, yb + 0.14), P(0.52, yb), P(0.42, yb + 0.2), P(0.37, st - 0.05), P(0.55, st + 0.06)];
-  polyO(g, fr, frameC); poly(g, shrink(fr, 0.62), '#1b1b1d');                                              // frame around battery
-  if (b.style === 'sting') { polyO(g, shrink(fr, 0.82), plastic); line(g, P(0.55, st - 0.12), P(0.72, st - 0.06), 0.03, 'rgba(255,255,255,.55)'); }
-  if (b.style === 'lbx') poly(g, shrink(fr, 0.45), '#2c2c30');
-  circ(g, mot, 0.1, '#111'); circ(g, mot, 0.085, '#3a3a3a'); circ(g, mot, 0.035, '#999');                  // motor
-  if (mx) {
-    const tt = bentTip(b, pose.ang); polyO(g, [tt, [0.12, st - 0.07], [0.18, st - 0.01], [-0.38, st + 0.05]], plastic);           // rear fender
-    polyO(g, [[0.06, st - 0.24], [wb * 0.33, st - 0.12], [wb * 0.33, st - 0.02], [0.06, st - 0.1]], '#f2f2f2'); // side plate
-  } else {
-    const tt = bentTip(b, pose.ang); polyO(g, [tt, [0.12, st - 0.05], [0.12, st], [-0.25, st - 0.04]], '#1a1a1a');                // tail
-    circ(g, [-0.24, st - 0.065], 0.028, '#ff2a2a');
-  }
-  polyO(g, [[0.02, st - 0.07], [wb * 0.6, st + 0.0], [wb * 0.63, st + 0.07], [0.04, st + 0.0]], '#161616');     // seat
-  if (mx) {
-    polyO(g, [P(0.5, st + 0.07), [H1[0] + 0.03, H1[1] - 0.03], [H2[0] - 0.01, H2[1] - 0.14], P(0.6, st - 0.2)], plastic); // shroud
-    line(g, P(0.56, st - 0.02), [H1[0] - 0.02, H1[1] - 0.08], 0.025, 'rgba(255,255,255,.5)');
-  }
-  const mid = [fa[0] + (H2[0] - fa[0]) * 0.5, fa[1] + (H2[1] - fa[1]) * 0.5];
+  polyO(g, [[0, 0.04], [piv[0], piv[1] + 0.045], [piv[0] + 0.02, piv[1] - 0.04], [0, -0.035]], C[sh.arm]);   // swingarm
+  const s0 = q(sh.shock[0]), s1 = q(sh.shock[1]);
+  line(g, s0, s1, 0.04, '#222'); g.setLineDash([0.018, 0.014]); line(g, s0, s1, 0.075, '#f5c400'); g.setLineDash([]);
+  for (const [c, pts] of sh.layers) polyO(g, P(pts), C[c]);
+  circ(g, mot, 0.1, '#111'); circ(g, mot, 0.085, '#3a3a3a'); circ(g, mot, 0.035, '#999');
+  const top = q(sh.top), mid = [fa[0] + (top[0] - fa[0]) * 0.45, fa[1] + (top[1] - fa[1]) * 0.45];
   line(g, fa, mid, 0.05, '#111'); line(g, fa, mid, 0.035, '#d9b44a');                                       // upside-down fork
-  line(g, mid, H1, 0.09, '#111'); line(g, mid, H1, 0.07, '#2a2a2a');
-  polyO(g, [[H2[0] - 0.04, H2[1] - 0.03], [H2[0] + 0.05, H2[1] - 0.03], [H2[0] + 0.04, H2[1] + 0.03], [H2[0] - 0.05, H2[1] + 0.03]], '#888');
-  if (mx) polyO(g, [[H2[0] + 0.02, H2[1] - 0.08], [H2[0] + 0.52, H2[1] - 0.16], [H2[0] + 0.5, H2[1] - 0.09], [H2[0], H2[1] - 0.01]], plastic);
-  else { g.strokeStyle = '#111'; g.lineWidth = 0.06; g.beginPath(); g.arc(fa[0], fa[1], b.rf + 0.04, 0.35, 1.9); g.stroke();
-         g.strokeStyle = b.style === 'lbx' ? '#1a1a1a' : plastic; g.lineWidth = 0.04; g.stroke(); }
-  const cl = [H1[0] - 0.02, H1[1] + 0.06], grip = [H1[0] - 0.1, H1[1] + 0.11];
-  line(g, H1, cl, 0.045, '#222'); line(g, cl, grip, 0.05, '#222'); circ(g, grip, 0.035, '#111');
-  const plate = mx, pc = b.style === 'varg' ? plastic : b.style === 'ultra' ? '#f2f2f2' : '#1a1a1a';
-  polyO(g, [[H2[0] + 0.01, H2[1] - 0.08], [H2[0] + (plate ? 0.14 : 0.1), H2[1] - 0.05], [H2[0] + (plate ? 0.13 : 0.09), H2[1] + (plate ? 0.22 : 0.15)], [H2[0], H2[1] + (plate ? 0.22 : 0.15)]], pc);
-  if (b.style !== 'varg') { circ(g, [H2[0] + 0.065, H2[1] + 0.05], 0.04, '#111'); circ(g, [H2[0] + 0.065, H2[1] + 0.05], 0.03, '#fff7c2'); }
+  line(g, mid, top, 0.09, '#111'); line(g, mid, top, 0.07, '#2a2a2a');
+  const cl = q(sh.clamp), grip = q(sh.grip);
+  line(g, top, cl, 0.045, '#222'); line(g, cl, grip, 0.05, '#222'); circ(g, grip, 0.035, '#111');
+  for (const [c, pts] of sh.front) polyO(g, P(pts), C[c]);
+  if (sh.lamp) { const l = q(sh.lamp); circ(g, l, 0.045, '#111'); circ(g, l, 0.032, '#fff7c2'); }
   for (const c of [[0.07, 0.07], [fa[0] - 0.08, fa[1] + 0.07]]) polyO(g, [[c[0] - 0.035, c[1] - 0.03], [c[0] + 0.035, c[1] - 0.03], [c[0] + 0.035, c[1] + 0.03], [c[0] - 0.035, c[1] + 0.03]], '#c0392b');
-  const peg = P(0.47, yb + 0.05); line(g, [peg[0] - 0.06, peg[1] - 0.02], [peg[0] + 0.06, peg[1] - 0.02], 0.035, '#777');
-  return { seat: [wb * 0.3, st + 0.04], hand: grip, peg };
+  const peg = q(sh.peg); line(g, [peg[0] - 0.06, peg[1] - 0.02], [peg[0] + 0.06, peg[1] - 0.02], 0.035, '#777');
+  const hip = q(sh.hip);
+  return { seat: [hip[0], hip[1] - 0.05], hand: grip, peg };
 }
 // Caller puts the origin on the rear axle, y up, already rotated by the wheelie angle.
 function drawRig(g, b, col, pose) {
