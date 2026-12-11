@@ -2,137 +2,552 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Wheelie King</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; touch-action: none; user-select: none; }
-  canvas { display: block; width: 100vw; height: 100vh; }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d0d14;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+#c{display:block;width:100vw;height:100vh}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,8,16,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:10px}
+.hidden{display:none!important}
+.panel{background:#161622f0;border:1px solid #ffffff1a;border-radius:18px;padding:16px 18px;width:min(540px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px #0008;touch-action:pan-y}
+h1{margin:0;font-size:32px;letter-spacing:2px;font-style:italic;font-weight:900;text-align:center;background:linear-gradient(90deg,#ffd400,#ff3b3b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top{display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px;font-size:15px}
+.sel{display:flex;align-items:center;gap:8px}
+#pv{flex:1;min-width:0;width:100%;aspect-ratio:9/5;background:linear-gradient(#2b2b48,#191926);border-radius:12px}
+.arrow{background:#ffffff14;border:0;color:#fff;font-size:20px;width:42px;height:64px;border-radius:12px;cursor:pointer}
+#bname{text-align:center;font-size:22px;font-weight:800;margin-top:8px}
+#bdesc{text-align:center;opacity:.7;font-size:13px;margin:2px 0 8px}
+.stat{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}
+.stat span{width:76px;opacity:.8}.stat i{flex:1;height:8px;background:#ffffff14;border-radius:4px;overflow:hidden}
+.stat b{display:block;height:100%;background:linear-gradient(90deg,#2ecc71,#ffd400)}.stat em{width:64px;text-align:right;font-style:normal;opacity:.8}
+h3{margin:14px 0 6px;font-size:12px;letter-spacing:1.5px;opacity:.6}
+.prow{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:12px;flex-wrap:wrap}.prow span{width:52px;opacity:.8}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid #ffffff30;cursor:pointer;padding:0}
+.sw.on{border-color:#fff;transform:scale(1.18)}
+.up{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}.up span{width:88px}
+.pips{flex:1;display:flex;gap:4px}.pips i{flex:1;height:8px;border-radius:4px;background:#ffffff1a}.pips i.on{background:#ffd400}
+.btn{border:0;border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;background:#ffd400;color:#111;font-size:13px;min-width:74px}
+.btn.off{background:#444;color:#888;cursor:not-allowed}
+.big{display:block;width:100%;margin-top:12px;padding:14px;font-size:19px;background:linear-gradient(90deg,#ffd400,#ff8c1a)}
+.alt{background:#ffffff1a;color:#fff}
+.help{font-size:11px;opacity:.55;text-align:center;margin-top:10px;line-height:1.6}
+.ghost{background:#ffffff14;color:#fff;min-width:0}
+.res{text-align:center}.res h2{margin:0 0 4px;font-size:22px;color:#ff6b6b}
+.rbig{font-size:52px;font-weight:900;font-style:italic}
+.rrow{display:flex;justify-content:space-between;max-width:260px;margin:4px auto;font-size:15px;opacity:.9}
+.badge{display:inline-block;margin-top:8px;background:#ffd400;color:#111;font-weight:900;padding:4px 12px;border-radius:20px}
+#ctrl{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;
+  padding:14px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+body.touch.riding #ctrl{display:flex}
+.cb{pointer-events:auto;border:2px solid #ffffff40;background:#ffffff1c;color:#fff;font-weight:800;border-radius:16px;font-size:12px;touch-action:none;white-space:pre-line}
+.left{display:flex;gap:10px}.left .cb{width:72px;height:72px}
+#bGas{width:118px;height:118px;border-radius:50%;font-size:20px;background:#ff3b3b55;border-color:#ff6b6baa}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+
+<div id="menu" class="ov"><div class="panel">
+  <h1>WHEELIE KING</h1>
+  <div class="top"><span>🪙 <b id="coins">0</b></span><button class="btn ghost" id="mute"></button><span>BEST <b id="best">0</b></span></div>
+  <div class="sel"><button class="arrow" id="prev" aria-label="Previous bike">◀</button><canvas id="pv"></canvas><button class="arrow" id="next" aria-label="Next bike">▶</button></div>
+  <div id="bname"></div><div id="bdesc"></div>
+  <div id="stats"></div>
+  <h3>PAINT SHOP</h3><div id="paint"></div>
+  <h3>UPGRADES</h3><div id="ups"></div>
+  <button class="btn big" id="action">RIDE</button>
+  <div class="help">GAS: Space / W / ↑ &nbsp;·&nbsp; REAR BRAKE: S / ↓ &nbsp;·&nbsp; NO HANDS: A / ← (hold) &nbsp;·&nbsp; LEG OVER: D / →<br>
+  Hold the green 12 o'clock zone for x2. No-handers x3 — but you can't throttle with no hands.</div>
+</div></div>
+
+<div id="results" class="ov hidden"><div class="panel res">
+  <h2 id="rTitle"></h2>
+  <div class="rbig"><span id="rM">0</span> m</div>
+  <div class="rrow"><span>Score</span><b id="rS"></b></div>
+  <div class="rrow"><span>Tricks</span><b id="rT"></b></div>
+  <div class="rrow"><span>Coins earned</span><b id="rC"></b></div>
+  <div id="rBest" class="badge hidden">NEW BEST!</div>
+  <button class="btn big" id="again">RIDE AGAIN</button>
+  <button class="btn big alt" id="garage">GARAGE</button>
+</div></div>
+
+<div id="ctrl">
+  <div class="left"><button class="cb" id="bBrake">BRAKE</button><button class="cb" id="bHands">NO
+HANDS</button><button class="cb" id="bLeg">LEG
+OVER</button></div>
+  <button class="cb" id="bGas">GAS</button>
+</div>
+
 <script>
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-let W, H;
-function resize() { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+let W, H, DPR;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.width = innerWidth * DPR; H = cv.height = innerHeight * DPR; }
 addEventListener('resize', resize); resize();
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
-// Physics tuning: angle in radians, 0 = both wheels down, BAL = balance point, past MAX = you loop it.
-const BAL = 1.3, MAX = 1.75, GRAV = 12, THROTTLE = 14, BRAKE = 10, DAMP = 4;
-let best = +localStorage.getItem('wheelieBest') || 0;
-let state, held = false;
+// ---------- data ----------
+// Names are made up on purpose: real brand names are trademarks.
+const BIKES = [
+  { id: 'zap',   name: 'Zap Cruiser', type: 'pedal', desc: 'Pedal-assist e-bike. Slow, forgiving, perfect to learn on.', price: 0,    power: 13, weight: 11, damp: 5.5, top: 9,  accel: 4,  wb: 1.10, r: 0.34 },
+  { id: 'bee',   name: 'Volt Bee',    type: 'moto',  desc: 'Light electric dirt bike. Pops up easy, twitchy at the top.', price: 400,  power: 15, weight: 12, damp: 5.7, top: 13, accel: 6,  wb: 1.25, r: 0.32 },
+  { id: 'sting', name: 'Stinger X',   type: 'moto',  desc: 'Bigger battery, more torque. The all-rounder.',               price: 900,  power: 16, weight: 12.5, damp: 6.2, top: 15, accel: 7,  wb: 1.28, r: 0.33 },
+  { id: 'ultra', name: 'Ultra Bolt',  type: 'moto',  desc: 'Heavy and stupid torquey. Stable, but hard to save.',         price: 1800, power: 18, weight: 14, damp: 7.2, top: 18, accel: 8,  wb: 1.38, r: 0.36 },
+  { id: 'temp',  name: 'Tempest 80',  type: 'mx',    desc: 'Full-size electric motocross. Absolutely unhinged.',          price: 3500, power: 20, weight: 13, damp: 7.2, top: 22, accel: 10, wb: 1.48, r: 0.40 },
+];
+const COLORS = ['#ff3b3b', '#ff8c1a', '#ffd400', '#2ecc71', '#1e90ff', '#9b59b6', '#ff4fa3', '#eeeeee', '#333333'];
+const PARTS = [['frame', 'Frame'], ['jersey', 'Jersey'], ['helmet', 'Helmet'], ['rims', 'Rims']];
+const UPS = [['motor', 'Motor'], ['susp', 'Suspension'], ['bal', 'Balance']];
+const upCost = lvl => 200 * (lvl + 1);
 
-function reset() {
-  state = { mode: 'ready', ang: 0, vel: 0, speed: 0, dist: 0, wheelie: 0, x: 0, t: 0, msg: '' };
+const DEF = { coins: 0, best: 0, bestM: 0, owned: ['zap'], bike: 'zap', muted: false, up: {},
+  col: { frame: '#ff3b3b', jersey: '#1e90ff', helmet: '#ffd400', rims: '#eeeeee' } };
+let save;
+try { const s = JSON.parse(localStorage.getItem('wheelieKing2')); save = { ...DEF, ...s, col: { ...DEF.col, ...(s && s.col) } }; }
+catch { save = { ...DEF, col: { ...DEF.col } }; }
+const persist = () => { try { localStorage.setItem('wheelieKing2', JSON.stringify(save)); } catch {} };
+const getUp = id => (save.up[id] ||= { motor: 0, susp: 0, bal: 0 });
+function eff(b) {
+  const u = getUp(b.id);
+  return { power: b.power + 0.6 * u.motor, accel: b.accel + 0.6 * u.motor, top: b.top + 1.5 * u.motor,
+           weight: b.weight, damp: b.damp + 0.6 * u.bal, susp: 1 - 0.2 * u.susp };
 }
-reset();
 
-function press(down) {
-  held = down;
-  if (down && state.mode === 'ready') state.mode = 'run';
-  else if (down && state.mode === 'over' && state.t > 0.6) reset(), state.mode = 'run';
+// ---------- physics ----------
+// ang: 0 = both wheels down. BAL = balance point (gravity torque is zero). Past MAX you loop it.
+const BAL = 1.3, MAX = 1.78, TWELVE = [1.1, 1.5];
+const ampAt = x => Math.min(2.2, 0.6 + Math.max(0, x) / 250);          // road gets bumpier the further you go
+const ground = x => ampAt(x) * (0.18 * Math.sin(x * 0.9) + 0.1 * Math.sin(x * 2.3 + 1) + 0.05 * Math.sin(x * 5.1));
+
+function stepPhysics(r, e, inp, dt) {
+  if (inp.brake) r.v -= 6 * dt; else if (inp.gas) r.v += e.accel * (1 - r.v / e.top) * dt; else r.v -= 1.2 * dt;
+  r.v = Math.min(e.top, Math.max(3, r.v));
+  r.x += r.v * dt;
+  let a = inp.brake ? -26 : inp.gas ? e.power + (r.ang < 0.35 ? 6 : 0) : inp.hands ? -4 : -9;
+  a -= e.weight * Math.sin(BAL - r.ang);
+  a += (ground(r.x + 1.2) - ground(r.x)) * r.v * 0.8 * e.susp;
+  if (inp.hands) r.wob += (Math.random() - 0.5) * 34 * Math.sqrt(dt);
+  r.wob *= 1 - 3 * dt;
+  a += r.wob;
+  r.vel += a * dt;
+  r.vel *= 1 - e.damp * dt;
+  r.ang += r.vel * dt;
+  if (r.ang < 0) { r.ang = 0; if (r.vel < 0) r.vel = 0; }
 }
-addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) press(true); } });
-addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') press(false); });
-cv.addEventListener('pointerdown', () => press(true));
-addEventListener('pointerup', () => press(false));
-addEventListener('pointercancel', () => press(false));
 
-// Bumpy ground: sum of sines, deterministic per x
-const ground = x => Math.sin(x * 0.013) * 6 + Math.sin(x * 0.041) * 3;
-
-function end(msg) {
-  state.mode = 'over'; state.msg = msg; state.t = 0;
-  if (state.wheelie > best) { best = state.wheelie; localStorage.setItem('wheelieBest', best); state.msg += '  NEW BEST!'; }
-}
-
-function update(dt) {
-  const s = state;
-  s.t += dt;
-  if (s.mode !== 'run') return;
-  s.speed = Math.min(s.speed + (held ? 60 : -20) * dt, 400 + s.dist * 0.05); // gets faster the longer you go
-  s.speed = Math.max(s.speed, 80);
-  s.x += s.speed * dt;
-  // gravity pulls toward the ground below BAL, and over backwards above it
-  let acc = (held ? THROTTLE : -BRAKE) - GRAV * Math.sin(BAL - s.ang);
-  acc += (ground(s.x + 40) - ground(s.x)) * 0.35 * (s.speed / 200); // bumps kick the front
-  s.vel += acc * dt;
-  s.vel *= 1 - DAMP * dt;
-  s.ang += s.vel * dt;
-  if (s.ang <= 0) {
-    s.ang = 0; s.vel = Math.max(0, s.vel);
-    if (s.wheelie > 3) return end('Front wheel down!');
+// ---------- input ----------
+const keys = {}, touch = {};
+let legPressed = false;
+const KEYMAP = { Space: 'gas', KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brake', ArrowDown: 'brake',
+                 KeyA: 'hands', ArrowLeft: 'hands', KeyD: 'leg', ArrowRight: 'leg' };
+addEventListener('keydown', e => {
+  audioInit();
+  if (!run && !$('menu').classList.contains('hidden')) {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); return shiftBike(-1); }
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); return shiftBike(1); }
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); return $('action').click(); }
   }
-  if (s.ang > MAX) return end('You looped it!');
-  if (s.ang > 0.15) { s.wheelie += s.speed * dt / 40; s.dist += s.speed * dt; }
+  if (run && run.shown && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault(); if (performance.now() - resultsAt > 500 && !e.repeat) startRun(); return;
+  }
+  const k = KEYMAP[e.code]; if (!k) return;
+  e.preventDefault(); keys[k] = true;
+  if (k === 'leg' && !e.repeat) legPressed = true;
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in touch) touch[k] = 0; });
+function bindHold(el, name) {
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); audioInit();
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    touch[name] = (touch[name] || 0) + 1; if (name === 'leg') legPressed = true;
+  });
+  const off = () => { touch[name] = Math.max(0, (touch[name] || 0) - 1); };
+  el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
+}
+bindHold(cv, 'gas'); bindHold($('bGas'), 'gas'); bindHold($('bBrake'), 'brake'); bindHold($('bHands'), 'hands'); bindHold($('bLeg'), 'leg');
+const held = k => !!keys[k] || touch[k] > 0;
+
+// ---------- audio (WebAudio, no files) ----------
+let ac, engGain, o1, o2;
+function audioInit() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ac = new AC();
+  engGain = ac.createGain(); engGain.gain.value = 0; engGain.connect(ac.destination);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(engGain);
+  o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.connect(lp); o1.start();
+  const g2 = ac.createGain(); g2.gain.value = 0.35; g2.connect(engGain);
+  o2 = ac.createOscillator(); o2.type = 'sine'; o2.connect(g2); o2.start();
+}
+function beep(f, dur = 0.15, vol = 0.12, type = 'sine') {
+  if (!ac || save.muted) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime;
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+}
+function crashSound() {
+  if (!ac || save.muted) return;
+  const len = ac.sampleRate * 0.6, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 0.35; s.buffer = buf; s.connect(g).connect(ac.destination); s.start();
+}
+function engineSound(gas) {
+  if (!ac) return;
+  const on = run && run.state === 'ride' && !save.muted, t0 = ac.currentTime;
+  engGain.gain.setTargetAtTime(on ? (gas ? 0.05 : 0.02) : 0, t0, 0.05);
+  if (run) {
+    o1.frequency.setTargetAtTime(55 + run.v * 9 + (gas ? 25 : 0), t0, 0.08);
+    o2.frequency.setTargetAtTime(300 + run.v * 45 + (gas ? 120 : 0), t0, 0.08);
+  }
 }
 
-function drawBike(px, py, ang, u) {
+// ---------- drawing helpers (bike-local units are meters, y up) ----------
+function line(g, a, b, w, c) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+function poly(g, pts, c) { g.fillStyle = c; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); }
+function circ(g, p, r, c) { g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.fill(); }
+function rot(p, c, a) { const dx = p[0] - c[0], dy = p[1] - c[1], cs = Math.cos(a), sn = Math.sin(a); return [c[0] + dx * cs - dy * sn, c[1] + dx * sn + dy * cs]; }
+function bend(a, b, amt, side) { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [(a[0] + b[0]) / 2 - dy / L * amt * side, (a[1] + b[1]) / 2 + dx / L * amt * side]; }
+function wheel(g, x, r, rim, spin) {
+  g.strokeStyle = '#141414'; g.lineWidth = 0.09; g.beginPath(); g.arc(x, 0, r - 0.045, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = rim; g.lineWidth = 0.03; g.beginPath(); g.arc(x, 0, r * 0.68, 0, Math.PI * 2); g.stroke();
+  for (let k = 0; k < 5; k++) { const a = spin + k * 1.2566; line(g, [x, 0], [x + Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68], 0.025, rim); }
+  circ(g, [x, 0], 0.05, '#333');
+}
+// Caller puts the origin on the rear axle, y up, already rotated by the wheelie angle.
+function drawRig(g, b, col, pose) {
+  const k = b.wb / (b.type === 'pedal' ? 1.1 : 1.25), q = (x, y) => [x * k, y * k];
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  wheel(g, 0, b.r, col.rims, pose.spin); wheel(g, b.wb, b.r, col.rims, pose.spin);
+  let seat, hand, peg;
+  if (b.type === 'pedal') {
+    const BB = q(0.45, 0.08), st = q(0.36, 0.78), hd = q(0.92, 0.72), hb = q(0.95, 0.55);
+    for (const [a, c] of [[[0, 0], BB], [[0, 0], st], [BB, st], [BB, hb], [st, hd], [hd, hb]]) line(g, a, c, 0.05, col.frame);
+    line(g, q(0.55, 0.2), q(0.85, 0.48), 0.1, '#2a2a2a');
+    line(g, [b.wb, 0], hb, 0.045, '#cfcfcf'); line(g, hd, q(0.9, 0.86), 0.04, '#cfcfcf');
+    hand = q(0.86, 0.9); line(g, q(0.9, 0.86), hand, 0.04, '#222');
+    line(g, st, q(0.34, 0.88), 0.04, '#888'); line(g, q(0.24, 0.9), q(0.42, 0.9), 0.06, '#1a1a1a');
+    circ(g, [0, 0], 0.09, '#444');
+    peg = [BB[0] + Math.cos(pose.crank) * 0.17, BB[1] + Math.sin(pose.crank) * 0.17];
+    line(g, BB, peg, 0.035, '#999'); circ(g, BB, 0.06, '#555');
+    seat = q(0.33, 0.92);
+  } else {
+    line(g, [0, 0], q(0.52, 0.26), 0.065, '#333');
+    line(g, q(-0.2, 0.6), q(0.05, 0.8), 0.06, col.frame);
+    line(g, q(0.22, 0.14), q(0.52, 0.62), 0.045, '#f5a623');
+    poly(g, [q(0.47, 0.24), q(0.98, 0.46), q(1, 0.86), q(0.78, 0.92), q(0.5, 0.62)], col.frame);
+    line(g, q(0.56, 0.48), q(0.93, 0.62), 0.04, 'rgba(255,255,255,.35)');
+    circ(g, q(0.52, 0.26), 0.09, '#444');
+    poly(g, [q(0, 0.78), q(0.62, 0.9), q(0.62, 0.97), q(0.02, 0.86)], '#1a1a1a');
+    line(g, [b.wb, 0], q(1.04, 0.98), 0.075, '#cfcfcf');
+    hand = q(0.98, 1.1); line(g, q(1.04, 0.98), hand, 0.045, '#222');
+    line(g, q(1.05, 0.42), q(1.45, 0.38), 0.05, col.frame);
+    if (b.type === 'mx') poly(g, [q(1.0, 0.78), q(1.12, 0.74), q(1.15, 0.98), q(1.03, 1.0)], '#f4f4f4');
+    else circ(g, q(1.08, 0.82), 0.05, '#fff7c2');
+    peg = q(0.55, 0.3); seat = q(0.32, 0.88);
+  }
+  if (!pose.noRider) drawRider(g, col, seat, hand, peg, pose);
+}
+function drawRider(g, col, seat, hand, peg, pose) {
+  const hip = [seat[0], seat[1] + 0.05], lean = -(pose.ang || 0) * 0.75; // rider stays upright-ish while the bike tilts
+  const sh = rot([hip[0] + 0.16, hip[1] + 0.52], hip, lean), head = rot([sh[0] + 0.06, sh[1] + 0.22], sh, lean);
+  let knee = bend(hip, peg, 0.22, 1), foot = peg;
+  if (pose.leg > 0) { const a = Math.sin(pose.leg * Math.PI) * 2.6; knee = rot(knee, hip, a); foot = rot(foot, hip, a); }
+  line(g, hip, knee, 0.12, '#2b2b33'); line(g, knee, foot, 0.1, '#2b2b33'); circ(g, foot, 0.06, '#111');
+  line(g, hip, sh, 0.16, col.jersey);
+  const hands = pose.hands ? [rot([sh[0] - 0.08, sh[1] + 0.5], sh, lean), rot([sh[0] + 0.18, sh[1] + 0.48], sh, lean)] : [hand];
+  for (const h of hands) { const el = bend(sh, h, 0.1, -1); line(g, sh, el, 0.08, col.jersey); line(g, el, h, 0.07, col.jersey); circ(g, h, 0.045, '#111'); }
+  circ(g, head, 0.14, col.helmet); circ(g, [head[0] + 0.08, head[1] - 0.01], 0.06, '#111');
+}
+function drawRagdoll(g, col) {
+  g.lineCap = 'round';
+  line(g, [0, -0.3], [-0.25, -0.75], 0.11, '#2b2b33'); line(g, [0, -0.3], [0.22, -0.7], 0.11, '#2b2b33');
+  line(g, [0, -0.3], [0, 0.3], 0.16, col.jersey);
+  line(g, [0, 0.25], [-0.35, 0.05], 0.08, col.jersey); line(g, [0, 0.25], [0.35, 0.45], 0.08, col.jersey);
+  circ(g, [0, 0.5], 0.14, col.helmet);
+}
+
+// ---------- game state ----------
+let run = null, t = 0, shake = 0, resultsAt = 0, curGas = false;
+const particles = [], popups = [];
+const pop = (txt, col = '#fff') => { popups.push({ txt, col, age: 0 }); if (popups.length > 4) popups.shift(); };
+
+function startRun() {
+  const b = BIKES.find(x => x.id === save.bike) || BIKES[0];
+  run = { b, e: eff(b), x: 0, v: 4, ang: 0, vel: 0, wob: 0, meters: 0, score: 0, lift: null, leg: 0, handsT: 0, twT: 0,
+          hiD: false, loD: false, tricks: 0, state: 'ride', ts: 1, slow: false, endT: 0, shown: false, why: '', mile: 1, mult: 1, rag: null };
+  particles.length = 0; popups.length = 0; legPressed = false;
+  $('menu').classList.add('hidden'); $('results').classList.add('hidden');
+  document.body.classList.add('riding');
+  audioInit();
+}
+function endRun(why, crash) {
+  const r = run; r.state = crash ? 'crash' : 'end'; r.why = why; r.slow = false;
+  if (crash) {
+    const hip = rot([0.4, 1.0], [0, 0], r.ang);
+    r.rag = { x: r.x + hip[0], y: ground(r.x) + r.b.r + hip[1], vx: r.v * 0.6, vy: 3, rot: 0, vr: -7 };
+    shake = 1; crashSound();
+    for (let i = 0; i < 30; i++) particles.push({ x: r.x, y: ground(r.x) + 0.2, vx: r.v * 0.5 + (Math.random() - 0.3) * 6, vy: Math.random() * 6, life: 0, max: 0.8 + Math.random() * 0.6, col: Math.random() < 0.5 ? '#ffb347' : '#999', size: 0.06, g: 14 });
+  } else beep(220, 0.3, 0.12, 'triangle');
+}
+function showResults() {
+  const r = run; r.shown = true; resultsAt = performance.now();
+  const coins = Math.floor(r.score / 20), newBest = r.score > save.best;
+  save.coins += coins;
+  if (newBest) save.best = Math.floor(r.score);
+  if (r.meters > save.bestM) save.bestM = r.meters;
+  persist();
+  $('rTitle').textContent = r.why; $('rM').textContent = Math.floor(r.meters);
+  $('rS').textContent = Math.floor(r.score); $('rT').textContent = r.tricks; $('rC').textContent = '🪙 +' + coins;
+  $('rBest').classList.toggle('hidden', !newBest);
+  $('results').classList.remove('hidden'); document.body.classList.remove('riding');
+}
+
+function ride(r, dt) {
+  const wheeling = r.ang > 0.12, handsOn = held('hands') && wheeling;
+  curGas = held('gas') && !handsOn;
+  if (legPressed && wheeling && !r.leg) { r.leg = 0.001; r.vel -= 0.25; }
+  legPressed = false;
+  const n = Math.ceil(dt / 0.008), h = dt / n;
+  for (let i = 0; i < n; i++) stepPhysics(r, r.e, { gas: curGas, brake: held('brake') && !handsOn, hands: handsOn }, h);
+
+  if (r.ang > MAX) return endRun('YOU LOOPED IT!', true);
+  if (r.lift === null && r.ang > 0.12) r.lift = r.x;
+  if (r.lift !== null && r.ang <= 0) {
+    if (r.meters < 2) { r.lift = null; r.meters = 0; }
+    else return endRun('FRONT WHEEL DOWN', false);
+  }
+  if (r.lift === null) return;
+
+  const twelve = r.ang > TWELVE[0] && r.ang < TWELVE[1];
+  r.mult = (1 + Math.floor(r.meters / 100) * 0.5) * (twelve ? 2 : 1) * (handsOn ? 3 : 1);
+  r.meters += r.v * dt;
+  r.score += r.v * dt * 5 * r.mult;
+
+  if (r.meters >= r.mile * 100) { pop(`${r.mile * 100}m! STREAK x${1 + r.mile * 0.5}`, '#ffd400'); beep(880, 0.2); r.mile++; }
+  r.twT = twelve ? r.twT + dt : 0;
+  if (twelve && r.twT - dt < 1 && r.twT >= 1) { pop("12 O'CLOCK x2", '#2ecc71'); beep(660); }
+  if (handsOn) { r.handsT += dt; if (r.handsT - dt < 0.4 && r.handsT >= 0.4) pop('NO HANDS! x3', '#ff4fa3'); }
+  else if (r.handsT > 0) {
+    if (r.handsT >= 1) { const bonus = Math.floor(100 * r.handsT * r.mult); r.score += bonus; r.tricks++; pop(`NO HANDER ${r.handsT.toFixed(1)}s +${bonus}`, '#ff4fa3'); beep(990); }
+    r.handsT = 0;
+  }
+  if (r.leg) {
+    r.leg += dt / 0.9;
+    if (r.leg >= 1) { r.leg = 0; const bonus = Math.floor(250 * r.mult); r.score += bonus; r.tricks++; pop(`LEG OVER +${bonus}`, '#1e90ff'); beep(784); beep(1046, 0.2, 0.08); }
+  }
+  if (r.ang > 1.55) r.hiD = true;
+  else if (r.hiD && r.ang < 1.4) { r.hiD = false; const bonus = Math.floor(200 * r.mult); r.score += bonus; pop(`CLUTCH SAVE +${bonus}`, '#ffd400'); beep(523); }
+  if (r.meters > 2 && r.ang < 0.22) r.loD = true;
+  else if (r.loD && r.ang > 0.45) { r.loD = false; const bonus = Math.floor(150 * r.mult); r.score += bonus; pop(`SCRAPED IT +${bonus}`, '#ffd400'); beep(523); }
+  r.slow = r.ang > 1.55 || (r.meters > 2 && r.ang < 0.22 && r.vel < 0);
+
+  if (curGas && Math.random() < 0.7) particles.push({ x: r.x - 0.2, y: ground(r.x) + 0.05, vx: -1 - Math.random() * 2, vy: 0.5 + Math.random(), life: 0, max: 0.7, col: '#c8a878', size: 0.12, g: -0.5 });
+}
+
+function update(rdt) {
+  t += rdt;
+  for (const p of popups) p.age += rdt;
+  while (popups.length && popups[0].age > 1.6) popups.shift();
+  shake = Math.max(0, shake - rdt * 2);
+  if (!run) { curGas = false; return; }
+  const r = run;
+  r.ts += ((r.slow ? 0.45 : 1) - r.ts) * Math.min(1, rdt * 8);
+  const dt = rdt * r.ts;
+  if (r.state === 'ride') ride(r, dt);
+  else {
+    curGas = false; r.endT += rdt;
+    if (r.state === 'crash') {
+      r.v *= 1 - 1.5 * dt; r.x += r.v * dt;
+      r.vel += 8 * dt; r.ang = Math.min(2.5, r.ang + r.vel * dt);
+      const g = r.rag; g.vy -= 18 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.rot += g.vr * dt;
+      const fl = ground(g.x) + 0.25;
+      if (g.y < fl) { g.y = fl; g.vy = Math.abs(g.vy) * 0.35; g.vx *= 0.6; g.vr *= 0.6; if (g.vy > 1) shake = Math.max(shake, 0.3); }
+    } else { r.v = Math.max(0, r.v - 6 * dt); r.x += r.v * dt; r.leg = 0; }
+    if (!r.shown && r.endT > (r.state === 'crash' ? 1.8 : 1.0)) showResults();
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life += dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.life > p.max) particles.splice(i, 1);
+  }
+}
+
+// ---------- rendering ----------
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const u = Math.min(W, H) / 420;
+  const b = run ? run.b : BIKES[mi];
+  const v = run ? { x: run.x, ang: run.ang, sp: run.v, lift: run.lift } : { x: t * 6, ang: 0.95 + 0.15 * Math.sin(t * 1.3), sp: 6, lift: null };
+  const S = u * 60 * (1 - Math.min(v.sp, 24) / 75), gy = H * 0.74;
+  const camX = v.x - W * 0.32 / S;
+  const sx = wx => (wx - camX) * S, sy = wy => gy - wy * S;
+
+  // sky + parallax
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#141a3a'); sky.addColorStop(0.55, '#5a3d6e'); sky.addColorStop(1, '#ff9a5a');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffcf7055'; ctx.beginPath(); ctx.arc(W * 0.75, H * 0.45, 70 * u, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.arc(W * 0.75, H * 0.45, 48 * u, 0, 7); ctx.fill();
+  const layer = (par, base, amp, f, color) => {
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
+    for (let px = 0; px <= W + 8; px += 8) { const wx = (px + camX * S * par) / u; ctx.lineTo(px, base + (Math.sin(wx * f) * amp + Math.sin(wx * f * 2.7 + 1) * amp * 0.4) * u); }
+    ctx.lineTo(W, H); ctx.fill();
+  };
+  layer(0.06, H * 0.55, 40, 0.004, '#2b2246');
+  layer(0.25, H * 0.65, 22, 0.009, '#1d1830');
+
   ctx.save();
-  ctx.translate(px, py); ctx.rotate(-ang);
-  const r = 22 * u, wb = 90 * u;
-  // frame
-  ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 6 * u; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(wb * 0.45, -38 * u); ctx.lineTo(wb, 0); ctx.moveTo(wb * 0.45, -38 * u); ctx.lineTo(wb * 0.85, -48 * u); ctx.stroke();
-  // rider
-  ctx.strokeStyle = '#eee'; ctx.lineWidth = 7 * u;
-  ctx.beginPath(); ctx.moveTo(wb * 0.4, -42 * u); ctx.lineTo(wb * 0.35, -85 * u); ctx.lineTo(wb * 0.82, -50 * u); ctx.stroke();
-  ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.arc(wb * 0.37, -100 * u, 13 * u, 0, 7); ctx.fill();
-  // wheels (spin with distance)
-  for (const wx of [0, wb]) {
-    ctx.strokeStyle = '#222'; ctx.lineWidth = 7 * u; ctx.beginPath(); ctx.arc(wx, 0, r, 0, 7); ctx.stroke();
-    ctx.strokeStyle = '#888'; ctx.lineWidth = 2 * u; const sp = state.x / 22;
-    ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = sp + k * 2.09; ctx.moveTo(wx, 0); ctx.lineTo(wx + Math.cos(a) * r, Math.sin(a) * r); } ctx.stroke();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * 24 * u * shake, (Math.random() - 0.5) * 24 * u * shake);
+
+  // street lamps
+  for (let i = Math.floor((camX - 2) / 14); i * 14 < camX + W / S + 2; i++) {
+    const wx = i * 14, x = sx(wx), y0 = sy(ground(wx)), top = y0 - 4 * S;
+    ctx.strokeStyle = '#141420'; ctx.lineWidth = 0.12 * S; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, top); ctx.lineTo(x + 0.7 * S, top); ctx.stroke();
+    ctx.fillStyle = '#ffe9a855'; ctx.beginPath(); ctx.arc(x + 0.7 * S, top + 0.1 * S, 0.5 * S, 0, 7); ctx.fill();
+  }
+  // distance signs + best flag
+  ctx.textAlign = 'center';
+  if (v.lift !== null) {
+    for (let m = Math.max(50, Math.ceil((camX - v.lift - 2) / 50) * 50); v.lift + m < camX + W / S + 2; m += 50) {
+      const wx = v.lift + m, x = sx(wx), y0 = sy(ground(wx));
+      ctx.fillStyle = '#555'; ctx.fillRect(x - 0.04 * S, y0 - 1.4 * S, 0.08 * S, 1.4 * S);
+      ctx.fillStyle = '#2e7d32'; ctx.fillRect(x - 0.45 * S, y0 - 1.9 * S, 0.9 * S, 0.5 * S);
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${0.3 * S}px system-ui,sans-serif`; ctx.fillText(m + 'm', x, y0 - 1.55 * S);
+    }
+    if (save.bestM > 0) {
+      const wx = v.lift + save.bestM, x = sx(wx), y0 = sy(ground(wx));
+      if (x > -50 && x < W + 50) {
+        ctx.fillStyle = '#ddd'; ctx.fillRect(x - 0.03 * S, y0 - 2.4 * S, 0.06 * S, 2.4 * S);
+        ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.moveTo(x, y0 - 2.4 * S); ctx.lineTo(x + 0.8 * S, y0 - 2.15 * S); ctx.lineTo(x, y0 - 1.9 * S); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.font = `bold ${0.18 * S}px system-ui,sans-serif`; ctx.fillText('BEST', x + 0.32 * S, y0 - 2.1 * S);
+      }
+    }
+  }
+  // road
+  ctx.fillStyle = '#2a2a30'; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let px = 0; px <= W + 6; px += 6) ctx.lineTo(px, sy(ground(camX + px / S)));
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.strokeStyle = '#6a6a78'; ctx.lineWidth = 3 * u; ctx.beginPath();
+  for (let px = 0; px <= W + 6; px += 6) { const y = sy(ground(camX + px / S)); px ? ctx.lineTo(px, y) : ctx.moveTo(px, y); }
+  ctx.stroke();
+  ctx.fillStyle = '#ffd400';
+  for (let wx = Math.floor(camX / 3) * 3; wx < camX + W / S; wx += 3) ctx.fillRect(sx(wx), sy(ground(wx)) + 0.55 * S, 1.5 * S, 0.08 * S);
+
+  // particles
+  for (const p of particles) { ctx.globalAlpha = 1 - p.life / p.max; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.size * S * (1 + p.life), 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+
+  // bike + rider
+  const crashed = run && run.state === 'crash';
+  ctx.save();
+  ctx.translate(sx(v.x), sy(ground(v.x) + b.r)); ctx.scale(S, -S); ctx.rotate(v.ang);
+  drawRig(ctx, b, save.col, { ang: v.ang, spin: -v.x / b.r, crank: -v.x / 0.9, leg: run ? run.leg : 0, hands: run ? held('hands') && run.ang > 0.12 && run.state === 'ride' : false, noRider: crashed });
+  ctx.restore();
+  if (crashed) {
+    const g = run.rag; ctx.save(); ctx.translate(sx(g.x), sy(g.y)); ctx.scale(S, -S); ctx.rotate(g.rot); drawRagdoll(ctx, save.col); ctx.restore();
   }
   ctx.restore();
+
+  if (run) hud(run, u);
 }
 
-function draw() {
-  const u = Math.min(W, H) / 400, s = state;
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#1e3c72'); sky.addColorStop(1, '#f39c4a');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  // parallax hills
-  ctx.fillStyle = '#3a2a5a';
-  ctx.beginPath(); ctx.moveTo(0, H);
-  for (let x = 0; x <= W; x += 10) ctx.lineTo(x, H * 0.6 + Math.sin((x + s.x * 0.2 * u) / (90 * u)) * 30 * u);
-  ctx.lineTo(W, H); ctx.fill();
-  // ground
-  const gy = H * 0.78, bikeX = W * 0.3;
-  ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.moveTo(0, H);
-  for (let x = 0; x <= W; x += 8) ctx.lineTo(x, gy + ground(s.x + (x - bikeX) / u) * u);
-  ctx.lineTo(W, H); ctx.fill();
-  ctx.fillStyle = '#ffd400';
-  for (let x = -((s.x * u) % (80 * u)); x < W; x += 80 * u) ctx.fillRect(x, gy + 30 * u, 40 * u, 5 * u);
-  drawBike(bikeX, gy + ground(s.x) * u - 22 * u, s.ang, u);
-
-  // HUD
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `bold ${22 * u}px system-ui, sans-serif`;
-  ctx.fillText(`${s.wheelie.toFixed(0)} m`, 14 * u, 34 * u);
-  ctx.font = `${13 * u}px system-ui, sans-serif`;
-  ctx.fillText(`BEST ${best.toFixed(0)} m`, 14 * u, 54 * u);
-  // balance meter: green zone near the balance point
-  const mx = W - 34 * u, mh = 160 * u, my = 20 * u;
-  ctx.fillStyle = '#0006'; ctx.fillRect(mx, my, 18 * u, mh);
-  ctx.fillStyle = '#2ecc71'; ctx.fillRect(mx, my + mh * (1 - 1.35 / MAX), 18 * u, mh * (0.5 / MAX));
-  ctx.fillStyle = '#e74c3c'; ctx.fillRect(mx, my, 18 * u, mh * (1 - 1.6 / MAX));
-  ctx.fillStyle = '#fff'; ctx.fillRect(mx - 4 * u, my + mh * (1 - s.ang / MAX) - 2 * u, 26 * u, 4 * u);
+function hud(r, u) {
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+  ctx.font = `italic 900 ${34 * u}px system-ui,sans-serif`; ctx.fillText(`${Math.floor(r.meters)} m`, 16 * u, 44 * u);
+  ctx.font = `bold ${15 * u}px system-ui,sans-serif`; ctx.fillText(`${Math.floor(r.score)} pts`, 16 * u, 66 * u);
+  if (r.state === 'ride' && r.lift !== null) {
+    ctx.fillStyle = r.mult >= 3 ? '#ff4fa3' : r.mult >= 2 ? '#2ecc71' : '#ffd400';
+    ctx.font = `900 ${20 * u}px system-ui,sans-serif`; ctx.fillText(`x${r.mult.toFixed(1)}`, 16 * u, 92 * u);
+  }
+  ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = `bold ${16 * u}px system-ui,sans-serif`;
+  ctx.fillText(`${Math.round(r.v * 3.6)} km/h`, W - 16 * u, 30 * u);
+  // balance meter: red = loop-out danger, green = 12 o'clock
+  const mx = W - 34 * u, my = 42 * u, mh = 150 * u, mw = 16 * u, yOf = a => my + mh * (1 - a / MAX);
+  ctx.fillStyle = '#0007'; ctx.fillRect(mx, my, mw, mh);
+  ctx.fillStyle = '#e74c3c'; ctx.fillRect(mx, my, mw, yOf(1.55) - my);
+  ctx.fillStyle = '#2ecc71'; ctx.fillRect(mx, yOf(TWELVE[1]), mw, yOf(TWELVE[0]) - yOf(TWELVE[1]));
+  ctx.fillStyle = '#fff'; ctx.fillRect(mx - 5 * u, yOf(Math.min(r.ang, MAX)) - 2 * u, mw + 10 * u, 4 * u);
 
   ctx.textAlign = 'center';
-  if (s.mode !== 'run') {
-    ctx.fillStyle = '#000a'; ctx.fillRect(0, H * 0.25, W, 120 * u);
-    ctx.fillStyle = '#fff'; ctx.font = `bold ${30 * u}px system-ui, sans-serif`;
-    ctx.fillText(s.mode === 'ready' ? 'WHEELIE KING' : s.msg, W / 2, H * 0.25 + 45 * u);
-    ctx.font = `${15 * u}px system-ui, sans-serif`;
-    ctx.fillText(s.mode === 'ready' ? 'Hold SPACE / tap & hold to throttle. Release to drop the nose.'
-      : `${s.wheelie.toFixed(0)} m — tap or press SPACE to ride again`, W / 2, H * 0.25 + 80 * u);
+  if (r.state === 'ride' && r.lift === null && Math.sin(t * 6) > -0.3) {
+    ctx.font = `900 ${20 * u}px system-ui,sans-serif`; ctx.fillStyle = '#fff';
+    ctx.fillText(document.body.classList.contains('touch') ? 'HOLD GAS TO POP A WHEELIE' : 'HOLD SPACE TO POP A WHEELIE', W / 2, H * 0.3);
+  }
+  popups.forEach((p, i) => {
+    ctx.globalAlpha = Math.max(0, 1 - p.age / 1.6); ctx.fillStyle = p.col;
+    ctx.font = `italic 900 ${22 * u}px system-ui,sans-serif`;
+    ctx.fillText(p.txt, W / 2, H * 0.22 + i * 28 * u - p.age * 24 * u);
+  });
+  ctx.globalAlpha = 1;
+}
+
+// ---------- garage menu ----------
+let mi = Math.max(0, BIKES.findIndex(b => b.id === save.bike));
+function shiftBike(d) { mi = (mi + d + BIKES.length) % BIKES.length; renderMenu(); }
+function renderMenu() {
+  const b = BIKES[mi], owned = save.owned.includes(b.id), e = eff(b), up = getUp(b.id);
+  $('coins').textContent = save.coins; $('best').textContent = save.best;
+  $('mute').textContent = save.muted ? '🔇 Sound off' : '🔊 Sound on';
+  $('bname').textContent = b.name + (save.bike === b.id && owned ? ' ✓' : '');
+  $('bdesc').textContent = b.desc;
+  const bar = (name, val, lo, hi, label) => `<div class="stat"><span>${name}</span><i><b style="width:${Math.round(100 * Math.min(1, Math.max(0, (val - lo) / (hi - lo))))}%"></b></i><em>${label}</em></div>`;
+  $('stats').innerHTML = bar('Power', e.power, 10, 22, e.power.toFixed(1)) + bar('Top speed', e.top, 6, 27, Math.round(e.top * 3.6) + ' km/h')
+    + bar('Stability', e.damp, 4, 9.5, e.damp.toFixed(1)) + bar('Suspension', 1 - e.susp, -0.05, 0.6, Math.round((1 - e.susp) * 100) + '%');
+  $('paint').innerHTML = PARTS.map(([k, n]) => `<div class="prow"><span>${n}</span>${COLORS.map(c =>
+    `<button class="sw${save.col[k] === c ? ' on' : ''}" style="background:${c}" data-part="${k}" data-col="${c}" aria-label="${n} ${c}"></button>`).join('')}</div>`).join('');
+  $('ups').innerHTML = owned ? UPS.map(([k, n]) => {
+    const lvl = up[k], max = lvl >= 3, cost = upCost(lvl);
+    return `<div class="up"><span>${n}</span><div class="pips">${[0, 1, 2].map(i => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
+      <button class="btn${max || save.coins < cost ? ' off' : ''}" data-up="${k}">${max ? 'MAX' : '🪙 ' + cost}</button></div>`;
+  }).join('') : '<div class="help" style="margin:0">Buy this bike to upgrade it.</div>';
+  const a = $('action');
+  a.textContent = owned ? 'RIDE ▶' : `BUY 🪙 ${b.price}`;
+  a.classList.toggle('off', !owned && save.coins < b.price);
+  drawPreview(b, owned);
+}
+function drawPreview(b, owned) {
+  const pc = $('pv'), g = pc.getContext('2d');
+  const w = pc.width = Math.max(1, pc.clientWidth * DPR), h = pc.height = Math.max(1, pc.clientHeight * DPR);
+  const S = h / 2.7, gy = h * 0.86;
+  g.fillStyle = '#ffffff12'; g.fillRect(0, gy, w, h - gy);
+  g.save(); g.translate(w / 2 - b.wb / 2 * S, gy - b.r * S); g.scale(S, -S); g.rotate(0.12);
+  drawRig(g, b, save.col, { spin: 0.3, crank: 0.6, leg: 0, hands: false }); g.restore();
+  if (!owned) {
+    g.fillStyle = '#000a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = `900 ${h / 8}px system-ui,sans-serif`; g.fillText(`🔒 🪙 ${b.price}`, w / 2, h / 2);
   }
 }
+$('prev').onclick = () => shiftBike(-1);
+$('next').onclick = () => shiftBike(1);
+$('mute').onclick = () => { save.muted = !save.muted; persist(); renderMenu(); };
+$('menu').addEventListener('click', e => {
+  const sw = e.target.closest('[data-part]');
+  if (sw) { save.col[sw.dataset.part] = sw.dataset.col; persist(); return renderMenu(); }
+  const ub = e.target.closest('[data-up]');
+  if (ub) {
+    const b = BIKES[mi], up = getUp(b.id), k = ub.dataset.up, cost = upCost(up[k]);
+    if (up[k] < 3 && save.coins >= cost) { save.coins -= cost; up[k]++; persist(); audioInit(); beep(880); renderMenu(); }
+  }
+});
+$('action').onclick = () => {
+  const b = BIKES[mi];
+  if (save.owned.includes(b.id)) { save.bike = b.id; persist(); startRun(); }
+  else if (save.coins >= b.price) { save.coins -= b.price; save.owned.push(b.id); save.bike = b.id; persist(); audioInit(); beep(660); beep(990, 0.25, 0.08); renderMenu(); }
+};
+$('again').onclick = () => startRun();
+$('garage').onclick = () => { run = null; $('results').classList.add('hidden'); $('menu').classList.remove('hidden'); mi = Math.max(0, BIKES.findIndex(b => b.id === save.bike)); renderMenu(); };
+// stop menu taps from counting as gas on the canvas underneath
+for (const id of ['menu', 'results']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+
+renderMenu();
+addEventListener('resize', () => { if (!$('menu').classList.contains('hidden')) renderMenu(); });
 
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  update(dt); draw();
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); render(); engineSound(curGas);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
