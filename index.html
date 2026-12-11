@@ -59,7 +59,7 @@ body.touch.riding #ctrl{display:flex}
   <h3>MISSIONS</h3><div id="mis"></div>
   <button class="btn big" id="action">RIDE</button>
   <div class="help">GAS: Space / W / ↑ &nbsp;·&nbsp; REAR BRAKE: S / ↓ &nbsp;·&nbsp; NO HANDS: A / ← (hold) &nbsp;·&nbsp; LEG OVER: D / →<br>
-  Hold the green 12 o'clock zone for x2. No-handers x3 — but you can't throttle with no hands.</div>
+  Hold the green 12 o'clock zone for x2. No-handers x3 — but you can't throttle with no hands. Drag the rear fender for scrapes (x2), but it kills your speed.</div>
 </div></div>
 
 <div id="results" class="ov hidden"><div class="panel res">
@@ -122,10 +122,12 @@ try { const s = JSON.parse(localStorage.getItem('wheelieKing2')); save = { ...DE
 catch { save = { ...DEF, col: { ...DEF.col } }; }
 const persist = () => { try { localStorage.setItem('wheelieKing2', JSON.stringify(save)); } catch {} };
 const getUp = id => (save.up[id] ||= { motor: 0, susp: 0, bal: 0 });
+const tailTip = b => { const st = b.seatH - b.r; return b.type === 'pedal' ? null : (b.style === 'ultra' || b.style === 'varg') ? [-0.4, st - 0.02] : [-0.26, st - 0.09]; };
+function scrapeAng(b) { const t = tailTip(b); if (!t) return Infinity; const R = Math.hypot(t[0], t[1]); return Math.PI + Math.asin(b.r / R) - Math.atan2(t[1], t[0]); }
 function eff(b) {
   const u = getUp(b.id);
   return { power: b.power + 0.6 * u.motor, accel: b.accel + 0.6 * u.motor, top: b.top + 1.5 * u.motor,
-           weight: b.weight, damp: b.damp + 0.6 * u.bal, susp: 1 - 0.2 * u.susp };
+           weight: b.weight, damp: b.damp + 0.6 * u.bal, susp: 1 - 0.2 * u.susp, scrape: scrapeAng(b) };
 }
 
 // ---------- physics ----------
@@ -137,6 +139,7 @@ const hash = i => { const h = Math.sin(i * 127.1 + 13.7) * 43758.5453; return h 
 const SEAM = 9, seamKick = i => (hash(i) - 0.5) * 2 * Math.min(1, 0.3 + i * SEAM / 500);
 
 function stepPhysics(r, e, inp, dt) {
+  if (r.scraping) r.v -= (3 + e.accel) * dt;   // fender drag always beats the motor, so a scrape can't last forever
   if (inp.brake) r.v -= 6 * dt; else if (inp.gas) r.v += e.accel * (1 - r.v / e.top) * dt; else r.v -= 1.2 * dt;
   r.v = Math.min(e.top, Math.max(3, r.v));
   const x0 = r.x; r.x += r.v * dt;
@@ -149,6 +152,8 @@ function stepPhysics(r, e, inp, dt) {
   r.vel += a * dt;
   r.vel *= 1 - e.damp * dt;
   r.ang += r.vel * dt;
+  r.scraping = r.ang >= e.scrape - 0.005;
+  if (r.ang > e.scrape) { r.ang = e.scrape; if (r.vel > 0) r.vel *= -0.15; }
   if (r.ang < 0) { r.ang = 0; if (r.vel < 0) r.vel = 0; }
 }
 
@@ -186,7 +191,7 @@ bindHold(cv, 'gas'); bindHold($('bGas'), 'gas'); bindHold($('bBrake'), 'brake');
 const held = k => !!keys[k] || touch[k] > 0;
 
 // ---------- audio (WebAudio, no files) ----------
-let ac, engGain, o1, o2;
+let ac, engGain, o1, o2, scrGain;
 function audioInit() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -196,6 +201,11 @@ function audioInit() {
   o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.connect(lp); o1.start();
   const g2 = ac.createGain(); g2.gain.value = 0.35; g2.connect(engGain);
   o2 = ac.createOscillator(); o2.type = 'sine'; o2.connect(g2); o2.start();
+  const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2800; bp.Q.value = 0.8;
+  scrGain = ac.createGain(); scrGain.gain.value = 0; ns.connect(bp).connect(scrGain).connect(ac.destination); ns.start();
 }
 function beep(f, dur = 0.15, vol = 0.12, type = 'sine') {
   if (!ac || save.muted) return;
@@ -213,6 +223,7 @@ function engineSound(gas) {
   if (!ac) return;
   const on = run && run.state === 'ride' && !save.muted, t0 = ac.currentTime;
   engGain.gain.setTargetAtTime(on ? (gas ? 0.05 : 0.02) : 0, t0, 0.05);
+  scrGain.gain.setTargetAtTime(on && run.scraping ? 0.14 : 0, t0, 0.03);
   if (run) {
     o1.frequency.setTargetAtTime(55 + run.v * 9 + (gas ? 25 : 0), t0, 0.08);
     o2.frequency.setTargetAtTime(300 + run.v * 45 + (gas ? 120 : 0), t0, 0.08);
@@ -253,10 +264,10 @@ function drawMoto(g, b, col, pose) {
   if (b.style === 'lbx') poly(g, shrink(fr, 0.45), '#2c2c30');
   circ(g, mot, 0.1, '#111'); circ(g, mot, 0.085, '#3a3a3a'); circ(g, mot, 0.035, '#999');                  // motor
   if (mx) {
-    polyO(g, [[-0.4, st - 0.02], [0.12, st - 0.07], [0.18, st - 0.01], [-0.38, st + 0.05]], plastic);           // rear fender
+    const tt = tailTip(b); polyO(g, [tt, [0.12, st - 0.07], [0.18, st - 0.01], [-0.38, st + 0.05]], plastic);           // rear fender
     polyO(g, [[0.06, st - 0.24], [wb * 0.33, st - 0.12], [wb * 0.33, st - 0.02], [0.06, st - 0.1]], '#f2f2f2'); // side plate
   } else {
-    polyO(g, [[-0.26, st - 0.09], [0.12, st - 0.05], [0.12, st], [-0.25, st - 0.04]], '#1a1a1a');                // tail
+    const tt = tailTip(b); polyO(g, [tt, [0.12, st - 0.05], [0.12, st], [-0.25, st - 0.04]], '#1a1a1a');                // tail
     circ(g, [-0.24, st - 0.065], 0.028, '#ff2a2a');
   }
   polyO(g, [[0.02, st - 0.07], [wb * 0.6, st + 0.0], [wb * 0.63, st + 0.07], [0.04, st + 0.0]], '#161616');     // seat
@@ -339,7 +350,7 @@ const pop = (txt, col = '#fff') => { popups.push({ txt, col, age: 0 }); if (popu
 function startRun() {
   const b = BIKES.find(x => x.id === save.bike) || BIKES[0];
   run = { b, e: eff(b), x: 0, v: 4, ang: 0, vel: 0, wob: 0, meters: 0, score: 0, lift: null, leg: 0, handsT: 0, twT: 0,
-          hiD: false, loD: false, tricks: 0, legs: 0, clutches: 0, lt: 0, trail: [], doneNow: [], state: 'ride', ts: 1, slow: false, endT: 0, shown: false, why: '', mile: 1, mult: 1, rag: null };
+          hiD: false, loD: false, scraping: false, scrT: 0, tricks: 0, legs: 0, clutches: 0, lt: 0, trail: [], doneNow: [], state: 'ride', ts: 1, slow: false, endT: 0, shown: false, why: '', mile: 1, mult: 1, rag: null };
   particles.length = 0; popups.length = 0; legPressed = false;
   $('menu').classList.add('hidden'); $('results').classList.add('hidden');
   document.body.classList.add('riding');
@@ -414,7 +425,18 @@ function ride(r, dt) {
   });
   // ghost recording: one sample per 0.1 s after liftoff
   r.lt += dt; if (r.trail.length < r.lt * 10) r.trail.push([+(r.x - r.lift).toFixed(2), +r.ang.toFixed(2)]);
-  r.slow = r.ang > 1.55 || (r.meters > 2 && r.ang < 0.22 && r.vel < 0);
+  r.slow = r.meters > 2 && r.ang < 0.22 && r.vel < 0;
+  if (r.scraping) {
+    r.scrT += dt; r.score += r.v * dt * 5 * r.mult;   // scraping scores double
+    if (r.scrT - dt < 0.3 && r.scrT >= 0.3) pop('SCRAPE! x2', '#ff9f1a');
+    const t = tailTip(r.b), c = Math.cos(r.ang), sn = Math.sin(r.ang), cx = r.x + t[0] * c - t[1] * sn;
+    for (let i = 0; i < 4; i++) particles.push({ x: cx, y: 0.02, vx: r.v * 0.4 + (Math.random() - 0.5) * 3, vy: 1 + Math.random() * 2.5, life: 0, max: 0.2 + Math.random() * 0.25, col: Math.random() < 0.5 ? '#ffd27a' : '#ff9f1a', size: 0.025, g: 12 });
+    shake = Math.max(shake, 0.06);
+    if (r.v <= 3.05 && r.scrT > 0.5) return endRun('SCRAPED OUT', true);
+  } else if (r.scrT > 0) {
+    if (r.scrT >= 1) { const bonus = Math.floor(120 * r.scrT * r.mult); r.score += bonus; r.tricks++; pop(`SCRAPE ${r.scrT.toFixed(1)}s +${bonus}`, '#ff9f1a'); beep(880); }
+    r.scrT = 0;
+  }
 
   if (curGas && Math.random() < 0.7) particles.push({ x: r.x - 0.2, y: ground(r.x) + 0.05, vx: -1 - Math.random() * 2, vy: 0.5 + Math.random(), life: 0, max: 0.7, col: '#c8a878', size: 0.12, g: -0.5 });
 }
