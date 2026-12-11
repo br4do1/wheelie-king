@@ -56,6 +56,7 @@ body.touch.riding #ctrl{display:flex}
   <div id="stats"></div>
   <h3>PAINT SHOP</h3><div id="paint"></div>
   <h3>UPGRADES</h3><div id="ups"></div>
+  <h3>MISSIONS</h3><div id="mis"></div>
   <button class="btn big" id="action">RIDE</button>
   <div class="help">GAS: Space / W / ↑ &nbsp;·&nbsp; REAR BRAKE: S / ↓ &nbsp;·&nbsp; NO HANDS: A / ← (hold) &nbsp;·&nbsp; LEG OVER: D / →<br>
   Hold the green 12 o'clock zone for x2. No-handers x3 — but you can't throttle with no hands.</div>
@@ -67,7 +68,7 @@ body.touch.riding #ctrl{display:flex}
   <div class="rrow"><span>Score</span><b id="rS"></b></div>
   <div class="rrow"><span>Tricks</span><b id="rT"></b></div>
   <div class="rrow"><span>Coins earned</span><b id="rC"></b></div>
-  <div id="rBest" class="badge hidden">NEW BEST!</div>
+  <div id="rBest" class="badge hidden">NEW BEST!</div><div id="rMis"></div>
   <button class="btn big" id="again">RIDE AGAIN</button>
   <button class="btn big alt" id="garage">GARAGE</button>
 </div></div>
@@ -102,7 +103,19 @@ const PARTS = [['frame', 'Frame'], ['jersey', 'Jersey'], ['helmet', 'Helmet'], [
 const UPS = [['motor', 'Motor'], ['susp', 'Suspension'], ['bal', 'Balance']];
 const upCost = lvl => 200 * (lvl + 1);
 
-const DEF = { coins: 0, best: 0, bestM: 0, owned: ['zap'], bike: 'zap', muted: false, up: {},
+const MISSIONS = [
+  { id: 'm100',  text: 'Wheelie 100 m in one run',      reward: 150, done: r => r.meters >= 100 },
+  { id: 'tw5',   text: "Hold 12 o'clock for 5 s",        reward: 200, done: r => r.twT >= 5 },
+  { id: 'nh2',   text: 'No-hander for 2 seconds',       reward: 250, done: r => r.handsT >= 2 },
+  { id: 'clutch', text: 'Pull off a clutch save',       reward: 150, done: r => r.clutches >= 1 },
+  { id: 'leg3',  text: '3 leg-overs in one run',        reward: 250, done: r => r.legs >= 3 },
+  { id: 'sc2k',  text: 'Score 2,000 in one run',        reward: 300, done: r => r.score >= 2000 },
+  { id: 'm250',  text: 'Wheelie 250 m in one run',      reward: 400, done: r => r.meters >= 250 },
+  { id: 'x6',    text: 'Hit a x6 multiplier',           reward: 400, done: r => r.mult >= 6 },
+  { id: 'sc10k', text: 'Score 10,000 in one run',       reward: 800, done: r => r.score >= 10000 },
+  { id: 'm500',  text: 'Wheelie 500 m in one run',      reward: 1000, done: r => r.meters >= 500 },
+];
+const DEF = { missions: [0, 1, 2], nextMission: 3, ghost: null, ghostBike: null, coins: 0, best: 0, bestM: 0, owned: ['zap'], bike: 'zap', muted: false, up: {},
   col: { frame: '#ff3b3b', jersey: '#1e90ff', helmet: '#ffd400', rims: '#eeeeee' } };
 let save;
 try { const s = JSON.parse(localStorage.getItem('wheelieKing2')); save = { ...DEF, ...s, col: { ...DEF.col, ...(s && s.col) } }; }
@@ -263,7 +276,9 @@ function drawMoto(g, b, col, pose) {
   const plate = mx, pc = b.style === 'varg' ? plastic : b.style === 'ultra' ? '#f2f2f2' : '#1a1a1a';
   polyO(g, [[H2[0] + 0.01, H2[1] - 0.08], [H2[0] + (plate ? 0.14 : 0.1), H2[1] - 0.05], [H2[0] + (plate ? 0.13 : 0.09), H2[1] + (plate ? 0.22 : 0.15)], [H2[0], H2[1] + (plate ? 0.22 : 0.15)]], pc);
   if (b.style !== 'varg') { circ(g, [H2[0] + 0.065, H2[1] + 0.05], 0.04, '#111'); circ(g, [H2[0] + 0.065, H2[1] + 0.05], 0.03, '#fff7c2'); }
-  return { seat: [wb * 0.3, st + 0.04], hand: grip, peg: P(0.47, yb + 0.05) };
+  for (const c of [[0.07, 0.07], [fa[0] - 0.08, fa[1] + 0.07]]) polyO(g, [[c[0] - 0.035, c[1] - 0.03], [c[0] + 0.035, c[1] - 0.03], [c[0] + 0.035, c[1] + 0.03], [c[0] - 0.035, c[1] + 0.03]], '#c0392b');
+  const peg = P(0.47, yb + 0.05); line(g, [peg[0] - 0.06, peg[1] - 0.02], [peg[0] + 0.06, peg[1] - 0.02], 0.035, '#777');
+  return { seat: [wb * 0.3, st + 0.04], hand: grip, peg };
 }
 // Caller puts the origin on the rear axle, y up, already rotated by the wheelie angle.
 function drawRig(g, b, col, pose) {
@@ -324,7 +339,7 @@ const pop = (txt, col = '#fff') => { popups.push({ txt, col, age: 0 }); if (popu
 function startRun() {
   const b = BIKES.find(x => x.id === save.bike) || BIKES[0];
   run = { b, e: eff(b), x: 0, v: 4, ang: 0, vel: 0, wob: 0, meters: 0, score: 0, lift: null, leg: 0, handsT: 0, twT: 0,
-          hiD: false, loD: false, tricks: 0, state: 'ride', ts: 1, slow: false, endT: 0, shown: false, why: '', mile: 1, mult: 1, rag: null };
+          hiD: false, loD: false, tricks: 0, legs: 0, clutches: 0, lt: 0, trail: [], doneNow: [], state: 'ride', ts: 1, slow: false, endT: 0, shown: false, why: '', mile: 1, mult: 1, rag: null };
   particles.length = 0; popups.length = 0; legPressed = false;
   $('menu').classList.add('hidden'); $('results').classList.add('hidden');
   document.body.classList.add('riding');
@@ -344,11 +359,12 @@ function showResults() {
   const coins = Math.floor(r.score / 20), newBest = r.score > save.best;
   save.coins += coins;
   if (newBest) save.best = Math.floor(r.score);
-  if (r.meters > save.bestM) save.bestM = r.meters;
+  if (r.meters > save.bestM) { save.bestM = r.meters; save.ghost = r.trail; save.ghostBike = r.b.id; }
   persist();
   $('rTitle').textContent = r.why; $('rM').textContent = Math.floor(r.meters);
   $('rS').textContent = Math.floor(r.score); $('rT').textContent = r.tricks; $('rC').textContent = '🪙 +' + coins;
   $('rBest').classList.toggle('hidden', !newBest);
+  $('rMis').innerHTML = r.doneNow.map(t => `<div class="rrow" style="color:#2ecc71">✓ ${t}</div>`).join('');
   $('results').classList.remove('hidden'); document.body.classList.remove('riding');
 }
 
@@ -383,12 +399,21 @@ function ride(r, dt) {
   }
   if (r.leg) {
     r.leg += dt / 0.9;
-    if (r.leg >= 1) { r.leg = 0; const bonus = Math.floor(250 * r.mult); r.score += bonus; r.tricks++; pop(`LEG OVER +${bonus}`, '#1e90ff'); beep(784); beep(1046, 0.2, 0.08); }
+    if (r.leg >= 1) { r.leg = 0; const bonus = Math.floor(250 * r.mult); r.score += bonus; r.tricks++; r.legs++; pop(`LEG OVER +${bonus}`, '#1e90ff'); beep(784); beep(1046, 0.2, 0.08); }
   }
   if (r.ang > 1.55) r.hiD = true;
-  else if (r.hiD && r.ang < 1.4) { r.hiD = false; const bonus = Math.floor(200 * r.mult); r.score += bonus; pop(`CLUTCH SAVE +${bonus}`, '#ffd400'); beep(523); }
+  else if (r.hiD && r.ang < 1.4) { r.hiD = false; r.clutches++; const bonus = Math.floor(200 * r.mult); r.score += bonus; pop(`CLUTCH SAVE +${bonus}`, '#ffd400'); beep(523); }
   if (r.meters > 2 && r.ang < 0.22) r.loD = true;
   else if (r.loD && r.ang > 0.45) { r.loD = false; const bonus = Math.floor(150 * r.mult); r.score += bonus; pop(`SCRAPED IT +${bonus}`, '#ffd400'); beep(523); }
+  save.missions.forEach((mi, slot) => {
+    const m = MISSIONS[mi];
+    if (m && m.done(r)) {
+      save.coins += m.reward; r.doneNow.push(m.text); pop(`MISSION DONE +${m.reward} COINS`, '#2ecc71'); beep(660); beep(1320, 0.3, 0.08);
+      save.missions[slot] = save.nextMission < MISSIONS.length ? save.nextMission++ : -1; persist();
+    }
+  });
+  // ghost recording: one sample per 0.1 s after liftoff
+  r.lt += dt; if (r.trail.length < r.lt * 10) r.trail.push([+(r.x - r.lift).toFixed(2), +r.ang.toFixed(2)]);
   r.slow = r.ang > 1.55 || (r.meters > 2 && r.ang < 0.22 && r.vel < 0);
 
   if (curGas && Math.random() < 0.7) particles.push({ x: r.x - 0.2, y: ground(r.x) + 0.05, vx: -1 - Math.random() * 2, vy: 0.5 + Math.random(), life: 0, max: 0.7, col: '#c8a878', size: 0.12, g: -0.5 });
@@ -513,6 +538,16 @@ function render() {
   for (const p of particles) { ctx.globalAlpha = 1 - p.life / p.max; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.size * S * (1 + p.life), 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
 
+  // ghost of your best run
+  if (run && run.lift !== null && save.ghost) {
+    const gs = save.ghost[Math.floor(run.lt * 10)], gb = BIKES.find(x => x.id === save.ghostBike) || b;
+    if (gs) {
+      ctx.save(); ctx.globalAlpha = 0.3;
+      ctx.translate(sx(run.lift + gs[0]), sy(gb.r)); ctx.scale(S, -S); ctx.rotate(gs[1]);
+      drawRig(ctx, gb, { frame: '#ffffff', jersey: '#ffffff', helmet: '#ffffff', rims: '#ffffff' }, { ang: gs[1], spin: 0, crank: 0, leg: 0, hands: false });
+      ctx.restore();
+    }
+  }
   // bike + rider
   const crashed = run && run.state === 'crash';
   ctx.save();
@@ -571,6 +606,7 @@ function renderMenu() {
     + bar('Stability', e.damp, 4, 9.5, e.damp.toFixed(1)) + bar('Suspension', 1 - e.susp, -0.05, 0.6, Math.round((1 - e.susp) * 100) + '%');
   $('paint').innerHTML = PARTS.map(([k, n]) => `<div class="prow"><span>${n}</span>${COLORS.map(c =>
     `<button class="sw${save.col[k] === c ? ' on' : ''}" style="background:${c}" data-part="${k}" data-col="${c}" aria-label="${n} ${c}"></button>`).join('')}</div>`).join('');
+  $('mis').innerHTML = save.missions.filter(i => MISSIONS[i]).map(i => `<div class="up"><span style="flex:1;width:auto">${MISSIONS[i].text}</span><b>🪙 ${MISSIONS[i].reward}</b></div>`).join('') || '<div class="help" style="margin:0">All missions done. Legend.</div>';
   $('ups').innerHTML = owned ? UPS.map(([k, n]) => {
     const lvl = up[k], max = lvl >= 3, cost = upCost(lvl);
     return `<div class="up"><span>${n}</span><div class="pips">${[0, 1, 2].map(i => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
