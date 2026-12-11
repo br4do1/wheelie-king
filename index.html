@@ -91,11 +91,11 @@ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'
 // ---------- data ----------
 // Names are made up on purpose: real brand names are trademarks.
 const BIKES = [
-  { id: 'zap',   name: 'Zap Cruiser', type: 'pedal', desc: 'Pedal-assist e-bike. Slow, forgiving, perfect to learn on.', price: 0,    power: 13, weight: 11, damp: 5.5, top: 9,  accel: 4,  wb: 1.10, r: 0.34 },
-  { id: 'bee',   name: 'Volt Bee',    type: 'moto',  desc: 'Light electric dirt bike. Pops up easy, twitchy at the top.', price: 400,  power: 15, weight: 12, damp: 5.7, top: 13, accel: 6,  wb: 1.25, r: 0.32 },
-  { id: 'sting', name: 'Stinger X',   type: 'moto',  desc: 'Bigger battery, more torque. The all-rounder.',               price: 900,  power: 16, weight: 12.5, damp: 6.2, top: 15, accel: 7,  wb: 1.28, r: 0.33 },
-  { id: 'ultra', name: 'Ultra Bolt',  type: 'moto',  desc: 'Heavy and stupid torquey. Stable, but hard to save.',         price: 1800, power: 18, weight: 14, damp: 7.2, top: 18, accel: 8,  wb: 1.38, r: 0.36 },
-  { id: 'temp',  name: 'Tempest 80',  type: 'mx',    desc: 'Full-size electric motocross. Absolutely unhinged.',          price: 3500, power: 20, weight: 13, damp: 7.2, top: 22, accel: 10, wb: 1.48, r: 0.40 },
+  { id: 'zap',   name: 'Zap Cruiser', type: 'pedal', desc: 'Pedal-assist e-bike. Slow, forgiving, perfect to learn on.', price: 0,    power: 13, weight: 11, damp: 5.5, top: 9,  accel: 4,  wb: 1.10, r: 0.34, rf: 0.34 },
+  { id: 'bee',   name: 'Volt Bee',    type: 'moto',  desc: 'Light electric dirt bike. Pops up easy, twitchy at the top.', price: 400,  power: 15, weight: 12, damp: 5.7, top: 13, accel: 6,  wb: 1.26, r: 0.33, rf: 0.33, geo: 'lite', front: 'lamp' },
+  { id: 'sting', name: 'Stinger X',   type: 'moto',  desc: 'Bigger battery, more torque. The all-rounder.',               price: 900,  power: 16, weight: 12.5, damp: 6.2, top: 15, accel: 7,  wb: 1.28, r: 0.33, rf: 0.33, geo: 'lite', front: 'lamp', cover: true },
+  { id: 'ultra', name: 'Ultra Bolt',  type: 'moto',  desc: 'Heavy and stupid torquey. Stable, but hard to save.',         price: 1800, power: 18, weight: 14, damp: 7.2, top: 18, accel: 8,  wb: 1.40, r: 0.34, rf: 0.37, geo: 'mx', front: 'plateLamp' },
+  { id: 'temp',  name: 'Tempest 80',  type: 'mx',    desc: 'Full-size electric motocross. Absolutely unhinged.',          price: 3500, power: 20, weight: 13, damp: 7.2, top: 22, accel: 10, wb: 1.49, r: 0.35, rf: 0.37, geo: 'mx', front: 'plate' },
 ];
 const COLORS = ['#ff3b3b', '#ff8c1a', '#ffd400', '#2ecc71', '#1e90ff', '#9b59b6', '#ff4fa3', '#eeeeee', '#333333'];
 const PARTS = [['frame', 'Frame'], ['jersey', 'Jersey'], ['helmet', 'Helmet'], ['rims', 'Rims']];
@@ -118,16 +118,18 @@ function eff(b) {
 // ---------- physics ----------
 // ang: 0 = both wheels down. BAL = balance point (gravity torque is zero). Past MAX you loop it.
 const BAL = 1.3, MAX = 1.78, TWELVE = [1.1, 1.5];
-const ampAt = x => Math.min(2.2, 0.6 + Math.max(0, x) / 250);          // road gets bumpier the further you go
-const ground = x => ampAt(x) * (0.18 * Math.sin(x * 0.9) + 0.1 * Math.sin(x * 2.3 + 1) + 0.05 * Math.sin(x * 5.1));
+const ground = () => 0;   // flat world
+const hash = i => { const h = Math.sin(i * 127.1 + 13.7) * 43758.5453; return h - Math.floor(h); };
+// A road seam every SEAM meters bumps the bike; seams hit harder the further you get.
+const SEAM = 9, seamKick = i => (hash(i) - 0.5) * 2 * Math.min(1, 0.3 + i * SEAM / 500);
 
 function stepPhysics(r, e, inp, dt) {
   if (inp.brake) r.v -= 6 * dt; else if (inp.gas) r.v += e.accel * (1 - r.v / e.top) * dt; else r.v -= 1.2 * dt;
   r.v = Math.min(e.top, Math.max(3, r.v));
-  r.x += r.v * dt;
+  const x0 = r.x; r.x += r.v * dt;
+  if (r.ang > 0 && Math.floor(r.x / SEAM) > Math.floor(x0 / SEAM)) r.vel += seamKick(Math.floor(r.x / SEAM)) * e.susp;
   let a = inp.brake ? -26 : inp.gas ? e.power + (r.ang < 0.35 ? 6 : 0) : inp.hands ? -4 : -9;
   a -= e.weight * Math.sin(BAL - r.ang);
-  a += (ground(r.x + 1.2) - ground(r.x)) * r.v * 0.8 * e.susp;
   if (inp.hands) r.wob += (Math.random() - 0.5) * 34 * Math.sqrt(dt);
   r.wob *= 1 - 3 * dt;
   a += r.wob;
@@ -210,19 +212,65 @@ function poly(g, pts, c) { g.fillStyle = c; g.beginPath(); g.moveTo(pts[0][0], p
 function circ(g, p, r, c) { g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.fill(); }
 function rot(p, c, a) { const dx = p[0] - c[0], dy = p[1] - c[1], cs = Math.cos(a), sn = Math.sin(a); return [c[0] + dx * cs - dy * sn, c[1] + dx * sn + dy * cs]; }
 function bend(a, b, amt, side) { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [(a[0] + b[0]) / 2 - dy / L * amt * side, (a[1] + b[1]) / 2 + dx / L * amt * side]; }
-function wheel(g, x, r, rim, spin) {
-  g.strokeStyle = '#141414'; g.lineWidth = 0.09; g.beginPath(); g.arc(x, 0, r - 0.045, 0, Math.PI * 2); g.stroke();
-  g.strokeStyle = rim; g.lineWidth = 0.03; g.beginPath(); g.arc(x, 0, r * 0.68, 0, Math.PI * 2); g.stroke();
-  for (let k = 0; k < 5; k++) { const a = spin + k * 1.2566; line(g, [x, 0], [x + Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68], 0.025, rim); }
-  circ(g, [x, 0], 0.05, '#333');
+function ring(g, p, r, w, c) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.stroke(); }
+function wheel(g, x, y, r, rim, spin, knobby) {
+  ring(g, [x, y], r - 0.05, 0.1, '#141414');
+  if (knobby) { g.setLineDash([0.035, 0.03]); ring(g, [x, y], r - 0.003, 0.03, '#141414'); g.setLineDash([]); }
+  ring(g, [x, y], r - 0.1, 0.03, rim);
+  for (let k = 0; k < 12; k++) { const a = spin + k * 0.5236; line(g, [x, y], [x + Math.cos(a) * (r - 0.1), y + Math.sin(a) * (r - 0.1)], 0.008, '#bbb'); }
+  ring(g, [x, y], 0.1, 0.02, '#999'); circ(g, [x, y], 0.04, '#333');
+}
+// Side-view geometry in meters from the rear axle, from memory of the real bikes' proportions.
+const GEO = {
+  lite: { wb: 1.26, H1: [1.0, 0.7], H2: [1.05, 0.52], frame: [[1.0, 0.7], [1.05, 0.52], [0.88, 0.16], [0.64, 0.02], [0.52, 0.22], [0.46, 0.48], [0.66, 0.6]],
+          piv: [0.55, 0.1], mot: [0.66, 0.04], shock: [[0.47, 0.46], [0.38, 0.12]], seat: [[0.02, 0.5], [0.72, 0.58], [0.74, 0.64], [0.05, 0.57]],
+          bar: [0.92, 0.8], clamp: [0.98, 0.76], peg: [0.6, 0.02], hip: [0.36, 0.6], tail: [[-0.22, 0.44], [0.1, 0.52]] },
+  mx:   { wb: 1.40, H1: [1.12, 0.8], H2: [1.17, 0.6], frame: [[1.12, 0.8], [1.17, 0.6], [0.98, 0.2], [0.72, 0.04], [0.58, 0.26], [0.5, 0.56], [0.74, 0.7]],
+          piv: [0.62, 0.12], mot: [0.74, 0.06], shock: [[0.54, 0.56], [0.44, 0.14]], seat: [[0, 0.6], [0.86, 0.7], [0.86, 0.77], [0.02, 0.68]],
+          bar: [1.04, 0.9], clamp: [1.1, 0.86], peg: [0.66, 0.04], hip: [0.42, 0.73],
+          shroud: [[0.7, 0.66], [1.12, 0.76], [1.08, 0.5], [0.8, 0.44]], fender: [[-0.36, 0.62], [0.15, 0.6], [0.2, 0.67], [-0.34, 0.67]],
+          side: [[0.1, 0.4], [0.42, 0.5], [0.42, 0.6], [0.1, 0.58]] },
+};
+const shrink = (pts, f) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  return pts.map(p => [cx + (p[0] - cx) * f, cy + (p[1] - cy) * f]); };
+function drawMoto(g, b, col, pose) {
+  const G = GEO[b.geo], k = b.wb / G.wb, q = p => [p[0] * k, p[1] * k], fa = [b.wb, b.rf - b.r];
+  const plastic = col.frame, frameC = b.cover || b.geo === 'mx' ? '#2a2a2e' : col.frame;
+  wheel(g, 0, 0, b.r, col.rims, pose.spin, true); wheel(g, fa[0], fa[1], b.rf, col.rims, pose.spin * b.r / b.rf, true);
+  const m = q(G.mot);
+  line(g, [0, 0.085], [m[0], m[1] + 0.05], 0.015, '#444'); line(g, [0, -0.085], [m[0], m[1] - 0.05], 0.015, '#444');
+  ring(g, [0, 0], 0.085, 0.02, '#666');
+  line(g, [0, 0], q(G.piv), 0.075, '#9aa0a6');                                       // swingarm
+  line(g, q(G.shock[0]), q(G.shock[1]), 0.035, '#222');                                // shock body
+  g.setLineDash([0.018, 0.014]); line(g, q(G.shock[0]), q(G.shock[1]), 0.07, '#f5c400'); g.setLineDash([]);
+  const fr = G.frame.map(q);
+  poly(g, fr, frameC); poly(g, shrink(fr, 0.62), '#1b1b1d');                           // frame around the battery
+  if (b.cover) { poly(g, shrink(fr, 0.8), plastic); line(g, q([0.62, 0.36]), q([0.88, 0.42]), 0.03, 'rgba(255,255,255,.5)'); }
+  circ(g, m, 0.1 * k, '#3a3a3a'); circ(g, m, 0.04, '#888');                             // motor
+  poly(g, G.seat.map(q), '#151515');
+  if (G.fender) poly(g, G.fender.map(q), plastic);
+  else { line(g, q(G.tail[0]), q(G.tail[1]), 0.06, plastic); circ(g, q(G.tail[0]), 0.025, '#ff2a2a'); }
+  if (G.side) poly(g, G.side.map(q), '#f2f2f2');
+  if (G.shroud) poly(g, G.shroud.map(q), plastic);
+  const H1 = q(G.H1), H2 = q(G.H2), mid = [fa[0] + (H2[0] - fa[0]) * 0.55, fa[1] + (H2[1] - fa[1]) * 0.55];
+  line(g, fa, mid, 0.04, '#d9b44a'); line(g, mid, H1, 0.075, '#1e1e1e');                 // upside-down fork
+  if (b.geo === 'mx') poly(g, [[H2[0] + 0.02, H2[1] - 0.06], [H2[0] + 0.5, H2[1] - 0.14], [H2[0] + 0.48, H2[1] - 0.07], [H2[0], H2[1] + 0.01]], plastic);
+  else { g.strokeStyle = plastic; g.lineWidth = 0.05; g.beginPath(); g.arc(fa[0], fa[1], b.rf + 0.04, 0.35, 1.9); g.stroke(); }
+  const cl = q(G.clamp), bar = q(G.bar);
+  line(g, H1, cl, 0.04, '#222'); line(g, cl, bar, 0.045, '#222');
+  const lamp = b.front !== 'plate', big = b.front !== 'lamp';
+  poly(g, [[H2[0] + 0.01, H2[1] - 0.07], [H2[0] + (big ? 0.13 : 0.1), H2[1] - 0.04], [H2[0] + (big ? 0.12 : 0.09), H2[1] + (big ? 0.2 : 0.14)], [H2[0], H2[1] + (big ? 0.2 : 0.14)]], big ? '#f2f2f2' : '#1a1a1a');
+  if (lamp) circ(g, [H2[0] + 0.065, H2[1] + 0.05], 0.035, '#fff7c2');
+  const hip = q(G.hip);
+  return { seat: [hip[0], hip[1] - 0.05], hand: bar, peg: q(G.peg) };
 }
 // Caller puts the origin on the rear axle, y up, already rotated by the wheelie angle.
 function drawRig(g, b, col, pose) {
-  const k = b.wb / (b.type === 'pedal' ? 1.1 : 1.25), q = (x, y) => [x * k, y * k];
   g.lineCap = 'round'; g.lineJoin = 'round';
-  wheel(g, 0, b.r, col.rims, pose.spin); wheel(g, b.wb, b.r, col.rims, pose.spin);
   let seat, hand, peg;
   if (b.type === 'pedal') {
+    const k = b.wb / 1.1, q = (x, y) => [x * k, y * k];
+    wheel(g, 0, 0, b.r, col.rims, pose.spin, false); wheel(g, b.wb, 0, b.r, col.rims, pose.spin, false);
     const BB = q(0.45, 0.08), st = q(0.36, 0.78), hd = q(0.92, 0.72), hb = q(0.95, 0.55);
     for (const [a, c] of [[[0, 0], BB], [[0, 0], st], [BB, st], [BB, hb], [st, hd], [hd, hb]]) line(g, a, c, 0.05, col.frame);
     line(g, q(0.55, 0.2), q(0.85, 0.48), 0.1, '#2a2a2a');
@@ -233,21 +281,7 @@ function drawRig(g, b, col, pose) {
     peg = [BB[0] + Math.cos(pose.crank) * 0.17, BB[1] + Math.sin(pose.crank) * 0.17];
     line(g, BB, peg, 0.035, '#999'); circ(g, BB, 0.06, '#555');
     seat = q(0.33, 0.92);
-  } else {
-    line(g, [0, 0], q(0.52, 0.26), 0.065, '#333');
-    line(g, q(-0.2, 0.6), q(0.05, 0.8), 0.06, col.frame);
-    line(g, q(0.22, 0.14), q(0.52, 0.62), 0.045, '#f5a623');
-    poly(g, [q(0.47, 0.24), q(0.98, 0.46), q(1, 0.86), q(0.78, 0.92), q(0.5, 0.62)], col.frame);
-    line(g, q(0.56, 0.48), q(0.93, 0.62), 0.04, 'rgba(255,255,255,.35)');
-    circ(g, q(0.52, 0.26), 0.09, '#444');
-    poly(g, [q(0, 0.78), q(0.62, 0.9), q(0.62, 0.97), q(0.02, 0.86)], '#1a1a1a');
-    line(g, [b.wb, 0], q(1.04, 0.98), 0.075, '#cfcfcf');
-    hand = q(0.98, 1.1); line(g, q(1.04, 0.98), hand, 0.045, '#222');
-    line(g, q(1.05, 0.42), q(1.45, 0.38), 0.05, col.frame);
-    if (b.type === 'mx') poly(g, [q(1.0, 0.78), q(1.12, 0.74), q(1.15, 0.98), q(1.03, 1.0)], '#f4f4f4');
-    else circ(g, q(1.08, 0.82), 0.05, '#fff7c2');
-    peg = q(0.55, 0.3); seat = q(0.32, 0.88);
-  }
+  } else ({ seat, hand, peg } = drawMoto(g, b, col, pose));
   if (!pose.noRider) drawRider(g, col, seat, hand, peg, pose);
 }
 function drawRider(g, col, seat, hand, peg, pose) {
@@ -384,28 +418,57 @@ function render() {
   const camX = v.x - W * 0.32 / S;
   const sx = wx => (wx - camX) * S, sy = wy => gy - wy * S;
 
-  // sky + parallax
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#141a3a'); sky.addColorStop(0.55, '#5a3d6e'); sky.addColorStop(1, '#ff9a5a');
+  // sky, clouds, two layers of buildings, sidewalk
+  const sky = ctx.createLinearGradient(0, 0, 0, gy);
+  sky.addColorStop(0, '#5fb4ff'); sky.addColorStop(1, '#d6efff');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#ffcf7055'; ctx.beginPath(); ctx.arc(W * 0.75, H * 0.45, 70 * u, 0, 7); ctx.fill();
-  ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.arc(W * 0.75, H * 0.45, 48 * u, 0, 7); ctx.fill();
-  const layer = (par, base, amp, f, color) => {
-    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
-    for (let px = 0; px <= W + 8; px += 8) { const wx = (px + camX * S * par) / u; ctx.lineTo(px, base + (Math.sin(wx * f) * amp + Math.sin(wx * f * 2.7 + 1) * amp * 0.4) * u); }
-    ctx.lineTo(W, H); ctx.fill();
+  ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.16, 36 * u, 0, 7); ctx.fill();
+  const walkTop = gy - 2.0 * S, curbY = gy - 0.8 * S;  // bike rides in the near lane, below the curb
+  ctx.fillStyle = '#ffffffd0';
+  for (let i = Math.floor(camX * 0.05 / 30) - 1, n = 0; n < 8; i++, n++) {
+    const x = (i * 30 - camX * 0.05) * u * 12, y = (30 + hash(i) * 90) * u;
+    if (x > W) break;
+    for (const [dx, dy, rr] of [[0, 0, 22], [24, -10, 26], [50, 0, 20]]) { ctx.beginPath(); ctx.arc(x + dx * u, y + dy * u, rr * u, 0, 7); ctx.fill(); }
+  }
+  const city = (par, L, pal, win, hMin, hRange, seed) => {
+    const off = camX * S * par;
+    for (let i = Math.floor(off / L / 11) - 1; ; i++) {
+      const h1 = hash(i + seed), w = 6 + hash(i + seed + 0.5) * 4, h = hMin + hash(i + seed + 0.9) * hRange;
+      const x = (i * 11) * L - off; if (x > W) break;
+      const top = walkTop - h * L;
+      ctx.fillStyle = pal[Math.floor(h1 * pal.length)]; ctx.fillRect(x, top, w * L, h * L);
+      if (!win) continue;
+      ctx.fillStyle = '#00000022'; ctx.fillRect(x, top, w * L, 0.6 * L);
+      for (let wy = 1.6; wy < h - 2.5; wy += 3) for (let wx = 1; wx < w - 1.2; wx += 2) {
+        ctx.fillStyle = hash(i * 7 + wx * 3 + wy) > 0.8 ? '#ffe8a3' : '#bfe3ff';
+        ctx.fillRect(x + wx * L, top + wy * L, 1.1 * L, 1.5 * L);
+      }
+      ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x + (w / 2 - 0.8) * L, walkTop - 2.4 * L, 1.6 * L, 2.4 * L);
+    }
   };
-  layer(0.06, H * 0.55, 40, 0.004, '#2b2246');
-  layer(0.25, H * 0.65, 22, 0.009, '#1d1830');
+  city(0.2, S * 0.2, ['#a9bcd0', '#9fb1c6', '#b6c6d6'], false, 15, 25, 100);
+  city(0.5, S * 0.35, ['#e76f51', '#f4a261', '#e9c46a', '#2a9d8f', '#8ab17d', '#b5838d', '#6d6875'], true, 7, 14, 0);
+  ctx.fillStyle = '#cfcfd4'; ctx.fillRect(0, walkTop, W, curbY - walkTop);
+  ctx.fillStyle = '#b8b8be';
+  for (let wx = Math.floor(camX / 2) * 2; wx < camX + W / S; wx += 2) ctx.fillRect(sx(wx), walkTop, 0.04 * S, curbY - walkTop);
 
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - 0.5) * 24 * u * shake, (Math.random() - 0.5) * 24 * u * shake);
 
+  // trees
+  for (let i = Math.floor((camX - 4) / 10); i * 10 < camX + W / S + 4; i++) {
+    if (hash(i + 55) < 0.3) continue;
+    const x = sx(i * 10 + 3 + hash(i) * 3), y0 = walkTop + 0.5 * S, sc = 0.6 + hash(i + 9) * 0.35;
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(x - 0.12 * S, y0 - 2.4 * S * sc, 0.24 * S, 2.4 * S * sc);
+    for (const [dx, dy, rr, c] of [[0, 3.2, 1.2, '#2f8f46'], [-0.7, 2.6, 0.9, '#3aa655'], [0.7, 2.7, 0.9, '#3aa655'], [0.1, 3.7, 0.8, '#47b864']]) {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + dx * S * sc, y0 - dy * S * sc, rr * S * sc, 0, 7); ctx.fill();
+    }
+  }
   // street lamps
   for (let i = Math.floor((camX - 2) / 14); i * 14 < camX + W / S + 2; i++) {
-    const wx = i * 14, x = sx(wx), y0 = sy(ground(wx)), top = y0 - 4 * S;
-    ctx.strokeStyle = '#141420'; ctx.lineWidth = 0.12 * S; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, top); ctx.lineTo(x + 0.7 * S, top); ctx.stroke();
-    ctx.fillStyle = '#ffe9a855'; ctx.beginPath(); ctx.arc(x + 0.7 * S, top + 0.1 * S, 0.5 * S, 0, 7); ctx.fill();
+    const wx = i * 14, x = sx(wx), y0 = walkTop + 0.3 * S, top = y0 - 4 * S;
+    ctx.strokeStyle = '#3d4450'; ctx.lineWidth = 0.12 * S; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, top); ctx.lineTo(x + 0.7 * S, top); ctx.stroke();
+    ctx.fillStyle = '#fff3c4aa'; ctx.beginPath(); ctx.arc(x + 0.7 * S, top + 0.1 * S, 0.5 * S, 0, 7); ctx.fill();
   }
   // distance signs + best flag
   ctx.textAlign = 'center';
@@ -425,15 +488,13 @@ function render() {
       }
     }
   }
-  // road
-  ctx.fillStyle = '#2a2a30'; ctx.beginPath(); ctx.moveTo(0, H);
-  for (let px = 0; px <= W + 6; px += 6) ctx.lineTo(px, sy(ground(camX + px / S)));
-  ctx.lineTo(W, H); ctx.fill();
-  ctx.strokeStyle = '#6a6a78'; ctx.lineWidth = 3 * u; ctx.beginPath();
-  for (let px = 0; px <= W + 6; px += 6) { const y = sy(ground(camX + px / S)); px ? ctx.lineTo(px, y) : ctx.moveTo(px, y); }
-  ctx.stroke();
-  ctx.fillStyle = '#ffd400';
-  for (let wx = Math.floor(camX / 3) * 3; wx < camX + W / S; wx += 3) ctx.fillRect(sx(wx), sy(ground(wx)) + 0.55 * S, 1.5 * S, 0.08 * S);
+  // road: curb, asphalt, center line, seams
+  ctx.fillStyle = '#3a3a42'; ctx.fillRect(0, curbY, W, H - curbY);
+  ctx.fillStyle = '#8d8d95'; ctx.fillRect(0, curbY, W, 0.12 * S);
+  ctx.fillStyle = '#f2f2f2';
+  for (let wx = Math.floor(camX / 4) * 4; wx < camX + W / S; wx += 4) ctx.fillRect(sx(wx), gy + 0.9 * S, 2 * S, 0.1 * S);
+  ctx.fillStyle = '#1e1e24';
+  for (let i = Math.floor(camX / SEAM); i * SEAM < camX + W / S; i++) ctx.fillRect(sx(i * SEAM), curbY + 0.12 * S, 0.06 * S, H - curbY);
 
   // particles
   for (const p of particles) { ctx.globalAlpha = 1 - p.life / p.max; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.size * S * (1 + p.life), 0, 7); ctx.fill(); }
