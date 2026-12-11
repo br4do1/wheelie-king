@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Wheelie King</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; touch-action: none; user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W, H;
+function resize() { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+
+// Physics tuning: angle in radians, 0 = both wheels down, BAL = balance point, past MAX = you loop it.
+const BAL = 1.3, MAX = 1.75, GRAV = 12, THROTTLE = 14, BRAKE = 10, DAMP = 4;
+let best = +localStorage.getItem('wheelieBest') || 0;
+let state, held = false;
+
+function reset() {
+  state = { mode: 'ready', ang: 0, vel: 0, speed: 0, dist: 0, wheelie: 0, x: 0, t: 0, msg: '' };
+}
+reset();
+
+function press(down) {
+  held = down;
+  if (down && state.mode === 'ready') state.mode = 'run';
+  else if (down && state.mode === 'over' && state.t > 0.6) reset(), state.mode = 'run';
+}
+addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) press(true); } });
+addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') press(false); });
+cv.addEventListener('pointerdown', () => press(true));
+addEventListener('pointerup', () => press(false));
+addEventListener('pointercancel', () => press(false));
+
+// Bumpy ground: sum of sines, deterministic per x
+const ground = x => Math.sin(x * 0.013) * 6 + Math.sin(x * 0.041) * 3;
+
+function end(msg) {
+  state.mode = 'over'; state.msg = msg; state.t = 0;
+  if (state.wheelie > best) { best = state.wheelie; localStorage.setItem('wheelieBest', best); state.msg += '  NEW BEST!'; }
+}
+
+function update(dt) {
+  const s = state;
+  s.t += dt;
+  if (s.mode !== 'run') return;
+  s.speed = Math.min(s.speed + (held ? 60 : -20) * dt, 400 + s.dist * 0.05); // gets faster the longer you go
+  s.speed = Math.max(s.speed, 80);
+  s.x += s.speed * dt;
+  // gravity pulls toward the ground below BAL, and over backwards above it
+  let acc = (held ? THROTTLE : -BRAKE) - GRAV * Math.sin(BAL - s.ang);
+  acc += (ground(s.x + 40) - ground(s.x)) * 0.35 * (s.speed / 200); // bumps kick the front
+  s.vel += acc * dt;
+  s.vel *= 1 - DAMP * dt;
+  s.ang += s.vel * dt;
+  if (s.ang <= 0) {
+    s.ang = 0; s.vel = Math.max(0, s.vel);
+    if (s.wheelie > 3) return end('Front wheel down!');
+  }
+  if (s.ang > MAX) return end('You looped it!');
+  if (s.ang > 0.15) { s.wheelie += s.speed * dt / 40; s.dist += s.speed * dt; }
+}
+
+function drawBike(px, py, ang, u) {
+  ctx.save();
+  ctx.translate(px, py); ctx.rotate(-ang);
+  const r = 22 * u, wb = 90 * u;
+  // frame
+  ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 6 * u; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(wb * 0.45, -38 * u); ctx.lineTo(wb, 0); ctx.moveTo(wb * 0.45, -38 * u); ctx.lineTo(wb * 0.85, -48 * u); ctx.stroke();
+  // rider
+  ctx.strokeStyle = '#eee'; ctx.lineWidth = 7 * u;
+  ctx.beginPath(); ctx.moveTo(wb * 0.4, -42 * u); ctx.lineTo(wb * 0.35, -85 * u); ctx.lineTo(wb * 0.82, -50 * u); ctx.stroke();
+  ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.arc(wb * 0.37, -100 * u, 13 * u, 0, 7); ctx.fill();
+  // wheels (spin with distance)
+  for (const wx of [0, wb]) {
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 7 * u; ctx.beginPath(); ctx.arc(wx, 0, r, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#888'; ctx.lineWidth = 2 * u; const sp = state.x / 22;
+    ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = sp + k * 2.09; ctx.moveTo(wx, 0); ctx.lineTo(wx + Math.cos(a) * r, Math.sin(a) * r); } ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function draw() {
+  const u = Math.min(W, H) / 400, s = state;
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#1e3c72'); sky.addColorStop(1, '#f39c4a');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // parallax hills
+  ctx.fillStyle = '#3a2a5a';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 10) ctx.lineTo(x, H * 0.6 + Math.sin((x + s.x * 0.2 * u) / (90 * u)) * 30 * u);
+  ctx.lineTo(W, H); ctx.fill();
+  // ground
+  const gy = H * 0.78, bikeX = W * 0.3;
+  ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8) ctx.lineTo(x, gy + ground(s.x + (x - bikeX) / u) * u);
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.fillStyle = '#ffd400';
+  for (let x = -((s.x * u) % (80 * u)); x < W; x += 80 * u) ctx.fillRect(x, gy + 30 * u, 40 * u, 5 * u);
+  drawBike(bikeX, gy + ground(s.x) * u - 22 * u, s.ang, u);
+
+  // HUD
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `bold ${22 * u}px system-ui, sans-serif`;
+  ctx.fillText(`${s.wheelie.toFixed(0)} m`, 14 * u, 34 * u);
+  ctx.font = `${13 * u}px system-ui, sans-serif`;
+  ctx.fillText(`BEST ${best.toFixed(0)} m`, 14 * u, 54 * u);
+  // balance meter: green zone near the balance point
+  const mx = W - 34 * u, mh = 160 * u, my = 20 * u;
+  ctx.fillStyle = '#0006'; ctx.fillRect(mx, my, 18 * u, mh);
+  ctx.fillStyle = '#2ecc71'; ctx.fillRect(mx, my + mh * (1 - 1.35 / MAX), 18 * u, mh * (0.5 / MAX));
+  ctx.fillStyle = '#e74c3c'; ctx.fillRect(mx, my, 18 * u, mh * (1 - 1.6 / MAX));
+  ctx.fillStyle = '#fff'; ctx.fillRect(mx - 4 * u, my + mh * (1 - s.ang / MAX) - 2 * u, 26 * u, 4 * u);
+
+  ctx.textAlign = 'center';
+  if (s.mode !== 'run') {
+    ctx.fillStyle = '#000a'; ctx.fillRect(0, H * 0.25, W, 120 * u);
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${30 * u}px system-ui, sans-serif`;
+    ctx.fillText(s.mode === 'ready' ? 'WHEELIE KING' : s.msg, W / 2, H * 0.25 + 45 * u);
+    ctx.font = `${15 * u}px system-ui, sans-serif`;
+    ctx.fillText(s.mode === 'ready' ? 'Hold SPACE / tap & hold to throttle. Release to drop the nose.'
+      : `${s.wheelie.toFixed(0)} m — tap or press SPACE to ride again`, W / 2, H * 0.25 + 80 * u);
+  }
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
