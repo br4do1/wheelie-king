@@ -41,7 +41,8 @@ h3{margin:14px 0 6px;font-size:12px;letter-spacing:1.5px;opacity:.6}
   padding:14px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 body.touch.riding #ctrl{display:flex}
 .cb{pointer-events:auto;border:2px solid #ffffff40;background:#ffffff1c;color:#fff;font-weight:800;border-radius:16px;font-size:12px;touch-action:none;white-space:pre-line}
-.left{display:flex;gap:10px}.left .cb{width:72px;height:72px}
+.lcol{display:flex;flex-direction:column;gap:8px}.left{display:flex;gap:10px}.left .cb{width:72px;height:72px}
+.left.trk{gap:7px}.left.trk .cb{width:56px;height:48px;font-size:10px;border-radius:12px}
 #bGas{width:118px;height:118px;border-radius:50%;font-size:20px;background:#ff3b3b55;border-color:#ff6b6baa}
 </style>
 </head>
@@ -59,6 +60,8 @@ body.touch.riding #ctrl{display:flex}
   <h3>MISSIONS</h3><div id="mis"></div>
   <button class="btn big" id="action">RIDE</button>
   <div class="help">GAS: Space / W / ↑ &nbsp;·&nbsp; REAR BRAKE: S / ↓ &nbsp;·&nbsp; NO HANDS: A / ← (hold) &nbsp;·&nbsp; LEG OVER: D / →<br>
+  HAND DRAG: Q (get high first) &nbsp;·&nbsp; CRISS CROSS: E &nbsp;·&nbsp; SUPERMAN: R &nbsp;·&nbsp; SEAT STANDER: F (hold, x2)<br>
+  Chain tricks within 2 s for a combo multiplier. Secret pairs like leg over → criss cross pay extra.<br>
   Hold the green 12 o'clock zone for x2. No-handers x3 — but you can't throttle with no hands. Drag the plastic rear fender for scrapes (x2).<br>
   3D models from Sketchfab: <a style="color:#9cf" href="https://sketchfab.com/3d-models/a4829dcca7d44381aa93a0cdfd3e2514" target="_blank" rel="noopener">"Electric off-road dirt bike"</a> by Macai140 (recolored),
   <a style="color:#9cf" href="https://sketchfab.com/3d-models/1e05c173835549cc9f327e04e6762dd4" target="_blank" rel="noopener">"Talaria Sting R MX4"</a> by nicknothom (recolored),
@@ -66,7 +69,13 @@ body.touch.riding #ctrl{display:flex}
   <a style="color:#9cf" href="https://sketchfab.com/3d-models/50bddf268cc74f198e36068cc2e3d71c" target="_blank" rel="noopener">"Stark Varg Mx1"</a> by hariroosi30,
   <a style="color:#9cf" href="https://sketchfab.com/3d-models/bab4fe6d066342eeb96611f37c616311" target="_blank" rel="noopener">"Stark Varg SM"</a> by hariroosi30,
   <a style="color:#9cf" href="https://sketchfab.com/3d-models/dfff1637219f44d6bfa3ed3c9708d523" target="_blank" rel="noopener">"2022 Yamaha YZ450F"</a> by Res1n &mdash; all licensed
-  <a style="color:#9cf" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, rendered to 2D sprites (kickstands removed). In-game names are made up.</div>
+  <a style="color:#9cf" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, rendered to 2D sprites (kickstands removed). In-game names are made up.<br>
+  Scenery: <a style="color:#9cf" href="https://sketchfab.com/3d-models/dc894acc16544bc69630e9a5232cf74c" target="_blank" rel="noopener">"Realistic Palm Tree Low Poly"</a> by hamzaunity3d,
+  <a style="color:#9cf" href="https://sketchfab.com/3d-models/26e787f2ff2e4c0fb004c3b0210805a3" target="_blank" rel="noopener">"Coconut Palm"</a> by evolveduk,
+  <a style="color:#9cf" href="https://sketchfab.com/3d-models/b3e16399830045a7b67ec8e02447fd27" target="_blank" rel="noopener">"Miami style condominium"</a> and
+  <a style="color:#9cf" href="https://sketchfab.com/3d-models/2f326604f2c34a09b3dcf3d6f8e3fd4b" target="_blank" rel="noopener">"The Vizcayne, Miami"</a> by aitortilla01,
+  <a style="color:#9cf" href="https://sketchfab.com/3d-models/81c4b045b52045dcae34dfa89d5b1e94" target="_blank" rel="noopener">"Lifeguard tower"</a> by Chenchanchong,
+  <a style="color:#9cf" href="https://sketchfab.com/3d-models/805e6e8c0dad4860970a1588827a8c5a" target="_blank" rel="noopener">"Realistic HD Chinese hibiscus (6/20)"</a> by PlantCatalog &mdash; CC BY 4.0.</div>
 </div></div>
 
 <div id="results" class="ov hidden"><div class="panel res">
@@ -81,9 +90,14 @@ body.touch.riding #ctrl{display:flex}
 </div></div>
 
 <div id="ctrl">
+  <div class="lcol"><div class="left trk"><button class="cb" id="bDrag">HAND
+DRAG</button><button class="cb" id="bCross">CRISS
+CROSS</button><button class="cb" id="bSuper">SUPER
+MAN</button><button class="cb" id="bStand">SEAT
+STAND</button></div>
   <div class="left"><button class="cb" id="bBrake">BRAKE</button><button class="cb" id="bHands">NO
 HANDS</button><button class="cb" id="bLeg">LEG
-OVER</button></div>
+OVER</button></div></div>
   <button class="cb" id="bGas">GAS</button>
 </div>
 
@@ -108,12 +122,14 @@ const BIKES = [
   { id: 'yz',    name: 'Thunder 450', kind: 'gas', desc: '450 four-stroke motocross. Brutal hit, long fender to drag.', price: 5500, power: 21,   weight: 14.5, damp: 7.9, top: 24, accel: 11,   wb: 1.485 },
 ];
 // Real 3D models rendered to side-view sprite atlases (CC BY 4.0, credited in the garage) at SPR_PPM pixels per meter.
-// Atlas: back body layer, front body layer under it, rear + front wheel on the right. ax/ay = rear axle in the body layer,
+// Atlas: back body, front body, dark outline glow (stacked); rear wheel, front wheel, rear fender tail on the right.
+// tail = [sx, sy, w, h, x, y in the body layer], hinge = where the plastic fender flexes (m). ax/ay = rear axle in the body layer,
 // fy = front axle height above the rear axle (m). seat/grip/peg = where the rider sits, holds, stands (m, rear axle = origin).
 const SPR_PPM = 280;
-const SPR = {"bee": {"bw": 432, "bh": 265, "ax": 52.1, "ay": 226.7, "fy": 0.0154, "r": 0.309, "rf": 0.325, "w0": [432, 0, 181, 181], "w1": [432, 181, 190, 190], "seat": [0.47, 0.56], "grip": [0.92, 0.75], "peg": [0.51, 0.07]}, "sting": {"bw": 428, "bh": 297, "ax": 28.1, "ay": 213.8, "fy": 0.0023, "r": 0.312, "rf": 0.325, "w0": [428, 0, 182, 182], "w1": [428, 182, 190, 190], "seat": [0.5, 0.53], "grip": [1.01, 0.68], "peg": [0.56, 0.03]}, "temp": {"bw": 609, "bh": 370, "ax": 93.7, "ay": 281.5, "fy": 0.0182, "r": 0.302, "rf": 0.319, "w0": [609, 0, 177, 177], "w1": [609, 177, 186, 186], "seat": [0.65, 0.66], "grip": [0.945, 0.955], "peg": [0.6, 0.12]}, "tsm": {"bw": 522, "bh": 297, "ax": 66.1, "ay": 265.5, "fy": 0.0126, "r": 0.322, "rf": 0.336, "w0": [522, 0, 188, 188], "w1": [522, 188, 196, 196], "seat": [0.66, 0.65], "grip": [0.96, 0.925], "peg": [0.575, 0.1]}, "yz": {"bw": 552, "bh": 305, "ax": 79.5, "ay": 265.0, "fy": 0.0158, "r": 0.336, "rf": 0.351, "w0": [552, 0, 196, 196], "w1": [552, 196, 205, 205], "seat": [0.54, 0.675], "grip": [0.987, 0.954], "peg": [0.51, 0.09]}, "ktm": {"bw": 586, "bh": 366, "ax": 81.6, "ay": 282.8, "fy": -0.0064, "r": 0.338, "rf": 0.326, "w0": [586, 0, 197, 197], "w1": [586, 197, 190, 190], "seat": [0.52, 0.66], "grip": [0.86, 0.8], "peg": [0.43, 0.06]}};
+const SPR = {"bee":{"bw":549,"bh":329,"ax":97.1,"ay":232.7,"fy":0.0154,"r":0.309,"rf":0.325,"w0":[549,0,181,181],"w1":[549,181,190,190],"tail":[549,371,53,33,100,60],"hinge":[0.2,0.57],"seat":[0.47,0.56],"grip":[0.92,0.75],"peg":[0.51,0.07]},"sting":{"bw":548,"bh":320,"ax":97.1,"ay":219.8,"fy":0.0023,"r":0.312,"rf":0.325,"w0":[548,0,182,182],"w1":[548,182,190,190],"tail":[548,372,70,24,69,56],"hinge":[0.15,0.55],"seat":[0.5,0.53],"grip":[1.01,0.68],"peg":[0.56,0.03]},"temp":{"bw":621,"bh":382,"ax":99.7,"ay":287.5,"fy":0.0182,"r":0.302,"rf":0.319,"w0":[621,0,177,177],"w1":[621,177,186,186],"tail":[621,363,102,37,31,91],"hinge":[0.12,0.62],"seat":[0.65,0.66],"grip":[0.945,0.955],"peg":[0.6,0.12]},"tsm":{"bw":615,"bh":371,"ax":100.1,"ay":271.5,"fy":0.0126,"r":0.322,"rf":0.336,"w0":[615,0,188,188],"w1":[615,188,196,196],"tail":[615,384,100,40,34,82],"hinge":[0.12,0.6],"seat":[0.66,0.65],"grip":[0.96,0.925],"peg":[0.575,0.1]},"yz":{"bw":628,"bh":375,"ax":104.5,"ay":271.0,"fy":0.0158,"r":0.336,"rf":0.351,"w0":[628,0,196,196],"w1":[628,196,205,205],"tail":[628,401,108,46,25,80],"hinge":[0.1,0.64],"seat":[0.54,0.675],"grip":[0.987,0.954],"peg":[0.51,0.09]},"ktm":{"bw":620,"bh":393,"ax":104.6,"ay":288.8,"fy":-0.0064,"r":0.338,"rf":0.326,"w0":[620,0,197,197],"w1":[620,197,190,190],"tail":[620,387,115,60,23,98],"hinge":[0.12,0.6],"seat":[0.52,0.66],"grip":[0.86,0.8],"peg":[0.43,0.06]}};
 // Rear fender tip (m, rear axle = origin, y up): what drags on the road in a deep wheelie.
 const TAIL = { bee: [0.01, 0.61], sting: [-0.10, 0.58], ktm: [-0.29, 0.67], temp: [-0.25, 0.69], tsm: [-0.23, 0.67], yz: [-0.28, 0.71] };
+const BG = {}; for (const k of ['coco', 'palm', 'condo', 'vizc', 'guard', 'hibis']) { BG[k] = new Image(); BG[k].src = `bg/${k}.webp`; }
 for (const b of BIKES) { const m = SPR[b.id]; b.r = m.r; b.rf = m.rf; b.tail = TAIL[b.id]; m.img = new Image(); m.img.src = `bikes/${b.id}.webp`; }
 const COLORS = ['#ff3b3b', '#ff8c1a', '#ffd400', '#2ecc71', '#1e90ff', '#9b59b6', '#ff4fa3', '#f2f2f2', '#8a8f98', '#2e3440', '#111111'];
 const LENSES = ['#ff8c1a', '#1e90ff', '#c9ced6', '#2ecc71', '#ff3b3b', '#1a1a1a'];
@@ -133,6 +149,12 @@ const MISSIONS = [
   { id: 'x6',    text: 'Hit a x6 multiplier',           reward: 400, done: r => r.mult >= 6 },
   { id: 'sc10k', text: 'Score 10,000 in one run',       reward: 800, done: r => r.score >= 10000 },
   { id: 'm500',  text: 'Wheelie 500 m in one run',      reward: 1000, done: r => r.meters >= 500 },
+  { id: 'drag',  text: 'Pull off a hand drag',          reward: 250, done: r => r.counts.drag >= 1 },
+  { id: 'combo3', text: 'Land a 3-trick combo',         reward: 300, done: r => r.bestCombo >= 3 },
+  { id: 'cross2', text: '2 criss crosses in one run',   reward: 300, done: r => r.counts.cross >= 2 },
+  { id: 'super', text: 'Land a superman',               reward: 300, done: r => r.counts.super >= 1 },
+  { id: 'stand3', text: 'Seat stand for 3 seconds',     reward: 350, done: r => r.standMax >= 3 },
+  { id: 'named', text: 'Land a named combo',            reward: 400, done: r => r.named >= 1 },
 ];
 const DEF_GEAR = { style: 'mx', helmet: '#ffd400', accent: '#111111', jersey: '#1e90ff', pants: '#2e3440', gloves: '#111111', boots: '#f2f2f2', lens: '#ff8c1a' };
 const DEF = { missions: [0, 1, 2], nextMission: 3, ghost: null, ghostBike: null, coins: 0, best: 0, bestM: 0, owned: ['bee'], bike: 'bee', muted: false, up: {}, gear: DEF_GEAR };
@@ -146,6 +168,8 @@ save.owned = [...new Set(['bee', ...save.owned.filter(id => BIKES.some(b => b.id
 if (!BIKES.some(b => b.id === save.bike)) save.bike = 'bee';
 if (save.ghostBike && !BIKES.some(b => b.id === save.ghostBike)) { save.ghost = null; save.ghostBike = null; }
 delete save.col;
+// saves that ran out of missions get the new ones
+save.missions = save.missions.map(i => MISSIONS[i] ? i : save.nextMission < MISSIONS.length ? save.nextMission++ : -1);
 const persist = () => { try { localStorage.setItem('wheelieKing2', JSON.stringify(save)); } catch {} };
 persist();
 const getUp = id => (save.up[id] ||= { motor: 0, susp: 0, bal: 0 });
@@ -157,6 +181,16 @@ function eff(b) {
 }
 
 // ---------- physics ----------
+// Tap tricks: dur = seconds, pts = base score, kick = nudge to the wheelie angle when you throw it, min = lowest angle allowed.
+const TRICKS = {
+  leg:   { name: 'LEG OVER',    dur: 0.9, pts: 250, col: '#1e90ff', kick: -0.25 },
+  drag:  { name: 'HAND DRAG',   dur: 1.1, pts: 350, col: '#ff9f1a', kick: 0.15, min: 1.0 },
+  cross: { name: 'CRISS CROSS', dur: 1.2, pts: 400, col: '#b26bff', kick: -0.2 },
+  super: { name: 'SUPERMAN',    dur: 1.1, pts: 500, col: '#ff3b3b', kick: -0.35 },
+};
+// Two tricks back to back inside the combo window earn a name and a bonus.
+const COMBOS = { 'leg>cross': 'SCISSOR KICK', 'super>drag': 'FLYING DRAG', 'stand>super': 'SKY WALKER', 'nohand>drag': 'GHOST DRAG', 'cross>super': 'CROSSFIRE' };
+const COMBO_T = 1.8;
 // ang: 0 = both wheels down. BAL = balance point (gravity torque is zero). Past MAX you loop it.
 const BAL = 1.3, MAX = 1.78, TWELVE = [1.1, 1.5];
 const ground = () => 0;   // flat world
@@ -172,6 +206,7 @@ function stepPhysics(r, e, inp, dt) {
   let a = inp.brake ? -26 : inp.gas ? e.power + (r.ang < 0.35 ? 6 : 0) : inp.hands ? -4 : -9;
   a -= e.weight * Math.sin(BAL - r.ang);
   if (inp.hands) r.wob += (Math.random() - 0.5) * 34 * Math.sqrt(dt);
+  if (inp.stand) r.wob += (Math.random() - 0.5) * 22 * Math.sqrt(dt);   // standing on the seat is twitchy
   r.wob *= 1 - 3 * dt;
   a += r.wob;
   r.vel += a * dt;
@@ -183,9 +218,10 @@ function stepPhysics(r, e, inp, dt) {
 
 // ---------- input ----------
 const keys = {}, touch = {};
-let legPressed = false;
+const pressed = {};   // tap tricks, consumed once per frame
 const KEYMAP = { Space: 'gas', KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brake', ArrowDown: 'brake',
-                 KeyA: 'hands', ArrowLeft: 'hands', KeyD: 'leg', ArrowRight: 'leg' };
+                 KeyA: 'hands', ArrowLeft: 'hands', KeyD: 'leg', ArrowRight: 'leg',
+                 KeyQ: 'drag', KeyE: 'cross', KeyR: 'super', KeyF: 'stand' };
 addEventListener('keydown', e => {
   audioInit();
   if (!run && !$('menu').classList.contains('hidden')) {
@@ -198,7 +234,7 @@ addEventListener('keydown', e => {
   }
   const k = KEYMAP[e.code]; if (!k) return;
   e.preventDefault(); keys[k] = true;
-  if (k === 'leg' && !e.repeat) legPressed = true;
+  if (!e.repeat) pressed[k] = true;
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in touch) touch[k] = 0; });
@@ -206,12 +242,13 @@ function bindHold(el, name) {
   el.addEventListener('pointerdown', e => {
     e.preventDefault(); audioInit();
     try { el.setPointerCapture(e.pointerId); } catch {}
-    touch[name] = (touch[name] || 0) + 1; if (name === 'leg') legPressed = true;
+    touch[name] = (touch[name] || 0) + 1; pressed[name] = true;
   });
   const off = () => { touch[name] = Math.max(0, (touch[name] || 0) - 1); };
   el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
 }
 bindHold(cv, 'gas'); bindHold($('bGas'), 'gas'); bindHold($('bBrake'), 'brake'); bindHold($('bHands'), 'hands'); bindHold($('bLeg'), 'leg');
+for (const [id, k] of [['bDrag', 'drag'], ['bCross', 'cross'], ['bSuper', 'super'], ['bStand', 'stand']]) bindHold($(id), k);
 const held = k => !!keys[k] || touch[k] > 0;
 
 // ---------- audio (WebAudio, no files) ----------
@@ -296,9 +333,23 @@ function drawBikeLayer(g, b, layer, pose) {
   const m = SPR[b.id], img = m.img;
   if (!img.complete || !img.naturalWidth) return false;
   g.save(); g.scale(1 / SPR_PPM, -1 / SPR_PPM);   // pixel space, y down, origin = rear axle
+  const [tx, ty, tw, th, ox, oy] = m.tail, x0 = -m.ax + ox, y0 = -m.ay + oy, bend = pose.bend || 0;
   if (layer === 'back') g.drawImage(img, 0, 0, m.bw, m.bh, -m.ax, -m.ay, m.bw, m.bh);
   else if (layer === 'front') g.drawImage(img, 0, m.bh, m.bw, m.bh, -m.ax, -m.ay, m.bw, m.bh);
-  else {
+  else if (layer === 'glow') {
+    if (Math.abs(bend) > 0.01) {   // the outline was baked with a straight fender: leave that part out while it flexes
+      g.beginPath(); g.rect(-m.ax, -m.ay, m.bw, m.bh); g.rect(x0 - 5, y0 - 5, tw + 10, th + 10); g.clip('evenodd');
+    }
+    g.drawImage(img, 0, 2 * m.bh, m.bw, m.bh, -m.ax, -m.ay, m.bw, m.bh);
+  } else if (layer === 'tail') {
+    if (Math.abs(bend) < 0.005) g.drawImage(img, tx, ty, tw, th, x0, y0, tw, th);
+    else tailChain(m, bend, (k, jx, jy, a, sl, sw) => {   // each strip pivots on the end of the one before it
+      const c0 = Math.max(0, sl - x0), cw = Math.min(tw - c0, sw + 1.5);
+      if (cw <= 0) return;
+      g.save(); g.translate(jx, jy); g.rotate(a); g.translate(-(sl + sw), -m.hinge[1] * -SPR_PPM);
+      g.drawImage(img, tx + c0, ty, cw, th, x0 + c0, y0, cw, th); g.restore();
+    });
+  } else {
     // wheels spin; at speed add two faint trailing copies so the spokes blur like a camera would see them
     const blur = Math.min(0.35, (pose.sp || 0) * 0.012);
     for (const [w, cx, cy, r] of [[m.w0, 0, 0, b.r], [m.w1, b.wb * SPR_PPM, -m.fy * SPR_PPM, b.rf]]) {
@@ -312,11 +363,46 @@ function drawBikeLayer(g, b, layer, pose) {
   }
   g.restore(); return true;
 }
+// The plastic rear fender as N strips from the hinge back to the tip, curled by `bend` radians in total (pixel space, y down).
+const TAIL_N = 10;
+function tailChain(m, bend, fn) {
+  const hx = m.hinge[0] * SPR_PPM, hy = -m.hinge[1] * SPR_PPM, sw = (hx - (-m.ax + m.tail[4])) / TAIL_N;
+  let jx = hx, jy = hy;
+  for (let k = 0; k < TAIL_N; k++) {
+    const a = bend * (k + 1) / TAIL_N;
+    fn(k, jx, jy, a, hx - (k + 1) * sw, sw);
+    jx -= sw * Math.cos(a); jy -= sw * Math.sin(a);
+  }
+}
+// Height of the fender tip above the road (m) with the fender curled by `bend`.
+function tipHeight(b, ang, bend) {
+  const m = SPR[b.id], px = b.tail[0] * SPR_PPM, py = -b.tail[1] * SPR_PPM;
+  let X = px, Y = py;
+  if (bend) {
+    const hx = m.hinge[0] * SPR_PPM, sw = (hx - (-m.ax + m.tail[4])) / TAIL_N, kk = Math.max(0, Math.min(TAIL_N - 1, Math.floor((hx - px) / sw)));
+    tailChain(m, bend, (k, jx, jy, a, sl) => {
+      if (k !== kk) return;
+      const dx = px - (sl + sw), dy = py + m.hinge[1] * SPR_PPM, c = Math.cos(a), s = Math.sin(a);
+      X = jx + dx * c - dy * s; Y = jy + dx * s + dy * c;
+    });
+  }
+  X /= SPR_PPM; Y /= -SPR_PPM;
+  return b.r + X * Math.sin(ang) + Y * Math.cos(ang);
+}
+// How far the road has to curl the fender so its tip stays on top of the asphalt (radians, 0 = not touching).
+function fenderBend(b, ang) {
+  if (tipHeight(b, ang, 0) >= 0) return 0;
+  let lo = 0, hi = 0;
+  for (let k = 1; k <= 30; k++) { hi = k * 0.03; if (tipHeight(b, ang, hi) >= 0) break; lo = hi; }
+  for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (tipHeight(b, ang, mid) >= 0) hi = mid; else lo = mid; }
+  return hi;
+}
 function drawRig(g, b, gear, pose) {
   const m = SPR[b.id], L = rot([0.45, 0.89], [0, 0], -(pose.ang || 0));   // sun up and in front, in bike space
   const R = pose.noRider ? null : riderPose(m, pose);
+  drawBikeLayer(g, b, 'glow', pose);
   if (R) drawRider(g, gear, R, L, 'far');
-  drawBikeLayer(g, b, 'back', pose); drawBikeLayer(g, b, 'wheels', pose); drawBikeLayer(g, b, 'front', pose);
+  drawBikeLayer(g, b, 'back', pose); drawBikeLayer(g, b, 'wheels', pose); drawBikeLayer(g, b, 'front', pose); drawBikeLayer(g, b, 'tail', pose);
   if (R) drawRider(g, gear, R, L, 'near');
 }
 // Rider skeleton in bike space (m). Real adult proportions; pelvis on the seat, ball of the foot on the peg, hands on the grips.
@@ -324,28 +410,45 @@ const BODY = { thigh: 0.44, shin: 0.43, torso: 0.5, upper: 0.3, fore: 0.31, neck
 function riderPose(m, pose) {
   // seated riders sit ~20 cm behind the pegs with the pelvis just above the seat foam
   // and slide back on the seat as the front comes up, leaning back to keep the arms long
-  const ang = pose.ang || 0, hip = [m.peg[0] - 0.2 - 0.14 * Math.min(1, ang / 1.1), m.seat[1] + 0.07];
+  const ang = pose.ang || 0, tid = pose.trick ? pose.trick.id : null, s = pose.trick ? Math.sin(Math.min(1, pose.trick.t) * Math.PI) : 0, st = pose.stand || 0;
+  let hip = [m.peg[0] - 0.2 - 0.14 * Math.min(1, ang / 1.1), m.seat[1] + 0.07];
+  if (st) hip = lerp(hip, [m.seat[0] - 0.04, m.seat[1] + 0.66], st);              // seat stander: crouched up on the seat
+  if (tid === 'super') hip = lerp(hip, [m.grip[0] - 0.8, m.grip[1] + 0.08], s);    // superman: body flies out behind the bars
+  if (tid === 'drag') hip = [hip[0] - 0.22 * s, hip[1] - 0.05 * s];                 // hand drag: slide off the back of the seat
   // stay roughly upright in the world: lean into the bars on the ground, sit back and straighten up as the front rises
   let tw = 0.42 - 0.6 * Math.min(1, ang / 1.2), sh;
-  for (let k = 0; k < 12; k++) {   // if the bars are out of reach, fold forward until they aren't
+  if (tid === 'drag') tw -= 1.4 * s;   // lie back toward the road
+  if (tid === 'super') tw += 0.8 * s;
+  const free = pose.hands || tid === 'drag';
+  for (let k = 0; k < 20; k++) {   // if the bars are out of reach, fold forward until they aren't
     const a = Math.PI / 2 - (tw + ang);
     sh = [hip[0] + Math.cos(a) * BODY.torso, hip[1] + Math.sin(a) * BODY.torso];
-    if (pose.hands || Math.hypot(m.grip[0] - sh[0], m.grip[1] - sh[1]) < (BODY.upper + BODY.fore) * 0.97) break;
+    if (free || Math.hypot(m.grip[0] - sh[0], m.grip[1] - sh[1]) < (BODY.upper + BODY.fore) * 0.97) break;
     tw += 0.06;
   }
   const up = [sh[0] - hip[0], sh[1] - hip[1]], ul = Math.hypot(up[0], up[1]), u = [up[0] / ul, up[1] / ul];
   const head = [sh[0] + u[0] * BODY.neck + u[1] * 0.05, sh[1] + u[1] * BODY.neck - u[0] * 0.05];
-  let ankle = [m.peg[0] - 0.03, m.peg[1] + 0.07], hipR = hip;
-  let knee = ik(hip, ankle, BODY.thigh, BODY.shin, 1);
-  if (pose.leg > 0) {   // leg over: swing the near leg up and over the back, around the hip
-    const a = Math.sin(pose.leg * Math.PI) * 2.5; knee = rot(knee, hip, a); ankle = rot(ankle, hip, a);
+  let ankle = [m.peg[0] - 0.03, m.peg[1] + 0.07], fAnkle = [m.peg[0] - 0.05, m.peg[1] + 0.07];
+  if (st) { ankle = lerp(ankle, [m.seat[0] + 0.05, m.seat[1] + 0.06], st); fAnkle = lerp(fAnkle, [m.seat[0] - 0.07, m.seat[1] + 0.06], st); }
+  let knee = ik(hip, ankle, BODY.thigh, BODY.shin, 1), fKnee = ik(hip, fAnkle, BODY.thigh, BODY.shin, 1);
+  const swing = (a, near) => { if (near) { knee = rot(knee, hip, a); ankle = rot(ankle, hip, a); } else { fKnee = rot(fKnee, hip, a); fAnkle = rot(fAnkle, hip, a); } };
+  if (tid === 'leg') swing(s * 2.5, true);                                // near leg up and over the back
+  if (tid === 'cross') { swing(s * 2.3, true); swing(s * 0.5, false); }   // near leg over the back, far leg over the tank: they cross
+  if (tid === 'super') {                                                  // both legs straight out behind
+    const L1 = BODY.thigh, L2 = BODY.thigh + BODY.shin, d = [-0.96, 0.28], e = [-0.93, 0.36];
+    knee = lerp(knee, add(hip, [d[0] * L1, d[1] * L1]), s); ankle = lerp(ankle, add(hip, [d[0] * L2, d[1] * L2]), s);
+    fKnee = lerp(fKnee, add(hip, [e[0] * L1, e[1] * L1]), s); fAnkle = lerp(fAnkle, add(hip, [e[0] * L2, e[1] * L2]), s);
   }
   let hands;
+  const grips = [m.grip, [m.grip[0] - 0.02, m.grip[1] + 0.005]];
   if (pose.hands) hands = [add(sh, rot([0.05, 0.55], [0, 0], -ang * 0.5)), add(sh, rot([0.32, 0.42], [0, 0], -ang * 0.5))];
-  else hands = [m.grip, [m.grip[0] - 0.02, m.grip[1] + 0.005]];
+  else if (tid === 'drag') {   // near glove down on the road, far arm out for balance
+    // straight down to the road (local frame), as far as the arm reaches
+    const gd = [-Math.sin(ang), -Math.cos(ang)], reach = Math.min((BODY.upper + BODY.fore) * 0.98, m.r + sh[0] * Math.sin(ang) + sh[1] * Math.cos(ang));
+    hands = [lerp(grips[0], add(sh, [gd[0] * reach, gd[1] * reach]), s), lerp(grips[1], add(sh, rot([0.3, 0.45], [0, 0], -ang * 0.5)), s)];
+  } else hands = grips;
   const elbows = hands.map(h => ik(sh, h, BODY.upper, BODY.fore, -1));
-  return { hip: hipR, sh, head, knee, ankle, farKnee: ik(hip, [m.peg[0] - 0.05, m.peg[1] + 0.07], BODY.thigh, BODY.shin, 1),
-           farAnkle: [m.peg[0] - 0.05, m.peg[1] + 0.07], hands, elbows, u };
+  return { hip, sh, head, knee, ankle, farKnee: fKnee, farAnkle: fAnkle, hands, elbows, u, crossFront: tid === 'cross' && s > 0.45 };
 }
 function boot(g, knee, ankle, col, L, f) {
   const d = [ankle[0] - knee[0], ankle[1] - knee[1]], dl = Math.hypot(d[0], d[1]), dn = [d[0] / dl, d[1] / dl], fw = [-dn[1], dn[0]];   // fw: toward the toes
@@ -359,9 +462,9 @@ function boot(g, knee, ankle, col, L, f) {
 }
 function drawRider(g, gear, R, L, side) {
   g.lineCap = 'round'; g.lineJoin = 'round';
+  const farLeg = f => { limb(g, R.hip, R.farKnee, 0.085, 0.065, shade(gear.pants, f), L); limb(g, R.farKnee, R.farAnkle, 0.065, 0.05, shade(gear.pants, f), L); boot(g, R.farKnee, R.farAnkle, gear.boots, L, f); };
   if (side === 'far') {   // the far leg and arm, in shadow behind the bike
-    limb(g, R.hip, R.farKnee, 0.085, 0.065, shade(gear.pants, 0.6), L); limb(g, R.farKnee, R.farAnkle, 0.065, 0.05, shade(gear.pants, 0.6), L);
-    boot(g, R.farKnee, R.farAnkle, gear.boots, L, 0.6);
+    if (!R.crossFront) farLeg(0.6);
     limb(g, R.sh, R.elbows[1], 0.055, 0.045, shade(gear.jersey, 0.6), L); limb(g, R.elbows[1], R.hands[1], 0.045, 0.04, shade(gear.jersey, 0.6), L);
     circ(g, R.hands[1], 0.045, shade(gear.gloves, 0.6));
     return;
@@ -386,6 +489,7 @@ function drawRider(g, gear, R, L, side) {
   g.fillStyle = sg; g.fillRect(-5, -5, 10, 10);                                                           // collar shadow
   g.restore();
   limb(g, P(0, 1.0), lerp(R.sh, R.head, 0.45), 0.075, 0.065, '#26282c', L);                                // neck brace
+  if (R.crossFront) farLeg(0.85);   // criss cross: the far leg has come over the tank to this side
   // near leg
   limb(g, R.hip, R.knee, 0.1, 0.072, gear.pants, L);
   limb(g, R.knee, R.ankle, 0.07, 0.055, gear.pants, L);
@@ -443,9 +547,9 @@ const pop = (txt, col = '#fff') => { popups.push({ txt, col, age: 0 }); if (popu
 
 function startRun() {
   const b = BIKES.find(x => x.id === save.bike) || BIKES[0];
-  run = { b, e: eff(b), x: 0, v: 4, ang: 0, vel: 0, wob: 0, meters: 0, score: 0, lift: null, leg: 0, handsT: 0, twT: 0,
+  run = { b, e: eff(b), x: 0, v: 4, ang: 0, vel: 0, wob: 0, meters: 0, score: 0, lift: null, trick: null, stand: 0, standT: 0, standMax: 0, combo: 0, comboT: 0, bestCombo: 0, last: null, counts: {}, named: 0, bend: 0, bendV: 0, handsT: 0, twT: 0,
           hiD: false, loD: false, scraping: false, scrT: 0, tricks: 0, legs: 0, clutches: 0, lt: 0, trail: [], doneNow: [], state: 'ride', ts: 1, slow: false, endT: 0, shown: false, why: '', mile: 1, mult: 1, rag: null };
-  particles.length = 0; popups.length = 0; legPressed = false;
+  particles.length = 0; popups.length = 0; for (const k in pressed) pressed[k] = false;
   $('menu').classList.add('hidden'); $('results').classList.add('hidden');
   document.body.classList.add('riding');
   audioInit();
@@ -474,13 +578,28 @@ function showResults() {
   $('results').classList.remove('hidden'); document.body.classList.remove('riding');
 }
 
+// Every landed trick goes through here: chains inside COMBO_T multiply, known pairs get a name.
+function landTrick(r, id, name, base, col) {
+  r.combo = r.comboT > 0 ? r.combo + 1 : 1; r.comboT = COMBO_T; r.bestCombo = Math.max(r.bestCombo, r.combo);
+  const cm = 1 + 0.5 * (r.combo - 1), bonus = Math.floor(base * r.mult * cm), named = r.combo > 1 && COMBOS[r.last + '>' + id];
+  r.score += bonus; r.tricks++; r.counts[id] = (r.counts[id] || 0) + 1; r.last = id;
+  pop(`${name} +${bonus}` + (r.combo > 1 ? `  COMBO x${r.combo}` : ''), col);
+  beep(660 + 90 * Math.min(r.combo, 6)); beep(990 + 90 * Math.min(r.combo, 6), 0.2, 0.07);
+  if (named) { const nb = Math.floor(400 * r.mult); r.score += nb; r.named++; pop(`${named}! +${nb}`, '#ffd400'); beep(1320, 0.3, 0.09); }
+}
 function ride(r, dt) {
   const wheeling = r.ang > 0.12, handsOn = held('hands') && wheeling;
   curGas = held('gas') && !handsOn;
-  if (legPressed && wheeling && !r.leg) { r.leg = 0.001; r.vel -= 0.25; }
-  legPressed = false;
+  if (wheeling && !r.trick) for (const id in TRICKS) {
+    if (!pressed[id]) continue;
+    if (r.ang < (TRICKS[id].min || 0)) { pop('HIGHER FOR A ' + TRICKS[id].name, '#ddd'); break; }
+    r.trick = { id, t: 0 }; r.vel += TRICKS[id].kick; break;
+  }
+  for (const k in pressed) pressed[k] = false;
+  const standing = held('stand') && wheeling && !handsOn && !r.trick;
+  r.stand += ((standing ? 1 : 0) - r.stand) * Math.min(1, dt * 7);
   const n = Math.ceil(dt / 0.008), h = dt / n;
-  for (let i = 0; i < n; i++) stepPhysics(r, r.e, { gas: curGas, brake: held('brake') && !handsOn, hands: handsOn }, h);
+  for (let i = 0; i < n; i++) stepPhysics(r, r.e, { gas: curGas, brake: held('brake') && !handsOn, hands: handsOn, stand: standing }, h);
 
   if (r.ang > MAX) return endRun('YOU LOOPED IT!', true);
   if (r.lift === null && r.ang > 0.12) r.lift = r.x;
@@ -491,7 +610,8 @@ function ride(r, dt) {
   if (r.lift === null) return;
 
   const twelve = r.ang > TWELVE[0] && r.ang < TWELVE[1];
-  r.mult = (1 + Math.floor(r.meters / 100) * 0.5) * (twelve ? 2 : 1) * (handsOn ? 3 : 1);
+  r.mult = (1 + Math.floor(r.meters / 100) * 0.5) * (twelve ? 2 : 1) * (handsOn ? 3 : 1) * (r.stand > 0.8 ? 2 : 1);
+  r.comboT -= dt;
   r.meters += r.v * dt;
   r.score += r.v * dt * 5 * r.mult;
 
@@ -500,15 +620,26 @@ function ride(r, dt) {
   if (twelve && r.twT - dt < 1 && r.twT >= 1) { pop("12 O'CLOCK x2", '#2ecc71'); beep(660); }
   if (handsOn) { r.handsT += dt; if (r.handsT - dt < 0.4 && r.handsT >= 0.4) pop('NO HANDS! x3', '#ff4fa3'); }
   else if (r.handsT > 0) {
-    if (r.handsT >= 1) { const bonus = Math.floor(100 * r.handsT * r.mult); r.score += bonus; r.tricks++; pop(`NO HANDER ${r.handsT.toFixed(1)}s +${bonus}`, '#ff4fa3'); beep(990); }
+    if (r.handsT >= 1) landTrick(r, 'nohand', `NO HANDER ${r.handsT.toFixed(1)}s`, 100 * r.handsT, '#ff4fa3');
     r.handsT = 0;
   }
-  if (r.leg) {
-    r.leg += dt / 0.9;
-    if (r.leg >= 1) { r.leg = 0; const bonus = Math.floor(250 * r.mult); r.score += bonus; r.tricks++; r.legs++; pop(`LEG OVER +${bonus}`, '#1e90ff'); beep(784); beep(1046, 0.2, 0.08); }
+  if (standing) { r.standT += dt; r.standMax = Math.max(r.standMax, r.standT); if (r.standT - dt < 0.4 && r.standT >= 0.4) pop('SEAT STANDER x2', '#2ecc71'); }
+  else if (r.standT > 0) {
+    if (r.standT >= 1) landTrick(r, 'stand', `SEAT STANDER ${r.standT.toFixed(1)}s`, 150 * r.standT, '#2ecc71');
+    r.standT = 0;
+  }
+  if (r.trick) {
+    const T = TRICKS[r.trick.id];
+    r.trick.t += dt / T.dur;
+    if (r.trick.id === 'drag') {   // glove sparks wherever the hand meets the road
+      const hd = riderPose(SPR[r.b.id], { ang: r.ang, trick: r.trick }).hands[0], c = Math.cos(r.ang), sn = Math.sin(r.ang);
+      if (r.b.r + hd[0] * sn + hd[1] * c < 0.06) for (let i = 0; i < 3; i++)
+        particles.push({ x: r.x + hd[0] * c - hd[1] * sn, y: 0.02, vx: -r.v * 0.15 + (Math.random() - 0.5) * 2, vy: 0.5 + Math.random() * 1.5, life: 0, max: 0.25 + Math.random() * 0.25, col: Math.random() < 0.7 ? '#ffcf4a' : '#ff8a1a', size: 0.022, g: 7 });
+    }
+    if (r.trick.t >= 1) { const id = r.trick.id; r.trick = null; if (id === 'leg') r.legs++; landTrick(r, id, T.name, T.pts, T.col); }
   }
   if (r.ang > 1.55) r.hiD = true;
-  else if (r.hiD && r.ang < 1.4) { r.hiD = false; r.clutches++; const bonus = Math.floor(200 * r.mult); r.score += bonus; pop(`CLUTCH SAVE +${bonus}`, '#ffd400'); beep(523); }
+  else if (r.hiD && r.ang < 1.4) { r.hiD = false; r.clutches++; landTrick(r, 'clutch', 'CLUTCH SAVE', 200, '#ffd400'); }
   if (r.meters > 2 && r.ang < 0.22) r.loD = true;
   else if (r.loD && r.ang > 0.45) { r.loD = false; const bonus = Math.floor(150 * r.mult); r.score += bonus; pop(`SCRAPED IT +${bonus}`, '#ffd400'); beep(523); }
   save.missions.forEach((mi, slot) => {
@@ -526,8 +657,9 @@ function ride(r, dt) {
     if (r.scrT - dt < 0.3 && r.scrT >= 0.3) pop('SCRAPE! x2', '#ff9f1a');
     const t = r.b.tail, c = Math.cos(r.ang), sn = Math.sin(r.ang), cx = r.x + t[0] * c - t[1] * sn;
     for (let i = 0; i < 3; i++) particles.push({ x: cx, y: 0.02, vx: r.v * 0.3 + (Math.random() - 0.5) * 2, vy: 0.4 + Math.random() * 1.2, life: 0, max: 0.3 + Math.random() * 0.3, col: Math.random() < 0.6 ? '#e8e8e8' : '#9a9a9a', size: 0.025, g: 6 });
+    if (Math.random() < 0.35) particles.push({ x: cx, y: 0.02, vx: -r.v * 0.2 + (Math.random() - 0.5) * 3, vy: 0.6 + Math.random() * 1.6, life: 0, max: 0.2 + Math.random() * 0.2, col: '#ffc24a', size: 0.016, g: 8 });
   } else if (r.scrT > 0) {
-    if (r.scrT >= 1) { const bonus = Math.floor(120 * r.scrT * r.mult); r.score += bonus; r.tricks++; pop(`SCRAPE ${r.scrT.toFixed(1)}s +${bonus}`, '#ff9f1a'); beep(880); }
+    if (r.scrT >= 1) landTrick(r, 'scrape', `SCRAPE ${r.scrT.toFixed(1)}s`, 120 * r.scrT, '#ff9f1a');
     r.scrT = 0;
   }
 
@@ -553,9 +685,12 @@ function update(rdt) {
       const g = r.rag; g.vy -= 18 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.rot += g.vr * dt;
       const fl = ground(g.x) + 0.25;
       if (g.y < fl) { g.y = fl; g.vy = Math.abs(g.vy) * 0.35; g.vx *= 0.6; g.vr *= 0.6; if (g.vy > 1) shake = Math.max(shake, 0.3); }
-    } else { r.v = Math.max(0, r.v - 6 * dt); r.x += r.v * dt; r.leg = 0; }
+    } else { r.v = Math.max(0, r.v - 6 * dt); r.x += r.v * dt; r.trick = null; r.stand = 0; }
     if (!r.shown && r.endT > (r.state === 'crash' ? 1.8 : 1.0)) showResults();
   }
+  const tgt = fenderBend(r.b, r.ang);
+  r.bendV += (-500 * r.bend - 12 * r.bendV) * dt; r.bend += r.bendV * dt;
+  if (tgt && r.bend < tgt) { r.bend = tgt; r.bendV = 0; }   // the road holds it curled at least this much
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i]; p.life += dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.life > p.max) particles.splice(i, 1);
@@ -584,67 +719,96 @@ function render(rdt = 0.016) {
   const camX = cam.x;
   const sx = wx => (wx - camX) * S, sy = wy => gy - wy * S;
 
-  // sky with a soft sun, haze toward the horizon
-  const sky = ctx.createLinearGradient(0, 0, 0, gy);
-  sky.addColorStop(0, '#6fa3d6'); sky.addColorStop(0.65, '#b7d1e6'); sky.addColorStop(1, '#e4ecf1');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  const sun = ctx.createRadialGradient(W * 0.82, H * 0.15, 0, W * 0.82, H * 0.15, 120 * u);
-  sun.addColorStop(0, '#fffbe8'); sun.addColorStop(0.18, '#fff6d6'); sun.addColorStop(1, 'rgba(255,246,214,0)');
-  ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
   const walkTop = gy - 2.0 * S, curbY = gy - 0.8 * S;  // bike rides in the near lane, below the curb
-  for (let i = Math.floor(camX * 0.05 / 30) - 1, n = 0; n < 8; i++, n++) {
-    const x = (i * 30 - camX * 0.05) * u * 12, y = (30 + hash(i) * 90) * u;
-    if (x > W) break;
-    for (const [dx, dy, rr, a] of [[0, 0, 22, 0.7], [24, -10, 26, 0.8], [50, 0, 20, 0.7], [26, 6, 24, 0.5]]) {
-      ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(x + dx * u, y + dy * u, rr * u, 0, 7); ctx.fill();
-    }
-  }
-  const city = (par, L, pal, win, hMin, hRange, seed, haze) => {
-    const off = camX * S * par;
-    for (let i = Math.floor(off / L / 11) - 1; ; i++) {
-      const h1 = hash(i + seed), w = 6 + hash(i + seed + 0.5) * 4, h = hMin + hash(i + seed + 0.9) * hRange;
-      const x = (i * 11) * L - off; if (x > W) break;
-      const top = walkTop - h * L, col = pal[Math.floor(h1 * pal.length)];
-      const fg = ctx.createLinearGradient(x, 0, x + w * L, 0);   // lit side vs shaded side
-      fg.addColorStop(0, shade(col, 0.82)); fg.addColorStop(0.15, col); fg.addColorStop(1, shade(col, 1.06));
-      ctx.fillStyle = fg; ctx.fillRect(x, top, w * L, h * L);
-      if (win) {
-        ctx.fillStyle = shade(col, 0.7); ctx.fillRect(x - 0.2 * L, top, w * L + 0.4 * L, 0.5 * L);   // roof ledge
-        for (let wy = 1.6; wy < h - 2.5; wy += 3) for (let wx = 1; wx < w - 1.2; wx += 2) {
-          const lit = hash(i * 7 + wx * 3 + wy) > 0.85, wgr = ctx.createLinearGradient(0, top + wy * L, 0, top + (wy + 1.5) * L);
-          wgr.addColorStop(0, lit ? '#f1dfa8' : '#8fb0c8'); wgr.addColorStop(1, lit ? '#d9c286' : '#3c5468');
-          ctx.fillStyle = wgr; ctx.fillRect(x + wx * L, top + wy * L, 1.1 * L, 1.5 * L);
-          ctx.fillStyle = shade(col, 0.75); ctx.fillRect(x + wx * L - 0.1 * L, top + (wy + 1.5) * L, 1.3 * L, 0.18 * L);   // sill
-        }
-        ctx.fillStyle = '#3d3329'; ctx.fillRect(x + (w / 2 - 0.8) * L, walkTop - 2.4 * L, 1.6 * L, 2.4 * L);
-      }
-      if (haze) { ctx.fillStyle = haze; ctx.fillRect(x, top, w * L, h * L); }
-    }
+  const hz = walkTop - H * 0.17, beachTop = walkTop - H * 0.06;
+  const spr = (img, x, base, h, flip) => {   // sprite standing on `base`, centered on x
+    if (!img.complete || !img.naturalWidth) return;
+    const w = h * img.naturalWidth / img.naturalHeight;
+    if (!flip) return ctx.drawImage(img, x - w / 2, base - h, w, h);
+    ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(img, -w / 2, base - h, w, h); ctx.restore();
   };
-  city(0.2, S * 0.2, ['#9fb0c2', '#a9b8c8', '#95a7ba'], false, 15, 25, 100, 'rgba(214,226,236,.45)');
-  city(0.5, S * 0.35, ['#b9a28c', '#a39486', '#cdbfac', '#8f9ba5', '#b08a72', '#d6ccbe', '#86918c', '#c4a48a'], true, 7, 14, 0, 'rgba(214,226,236,.12)');
-  // sidewalk with slab joints and a light top edge
+  const layer = (par, step, fn) => { const off = camX * S * par; for (let i = Math.floor(off / step) - 1; i * step - off < W + step; i++) fn(i * step - off, i); };
+  // Florida sky: deep blue overhead, pale and humid at the horizon
+  const sky = ctx.createLinearGradient(0, 0, 0, hz);
+  sky.addColorStop(0, '#1b6cc2'); sky.addColorStop(0.55, '#58a5e4'); sky.addColorStop(1, '#d3e9f8');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 2);
+  const sun = ctx.createRadialGradient(W * 0.82, H * 0.08, 0, W * 0.82, H * 0.08, 140 * u);
+  sun.addColorStop(0, '#fffef2'); sun.addColorStop(0.15, 'rgba(255,250,225,.9)'); sun.addColorStop(1, 'rgba(255,250,225,0)');
+  ctx.fillStyle = sun; ctx.fillRect(0, 0, W, hz);
+  // cumulus: bright sunlit tops, flat grey-blue bases
+  const cs = ctx.createLinearGradient(0, 0, 0, hz);
+  layer(0.03, 230 * u, (x, i) => {
+    if (hash(i + 3) < 0.3) return;
+    const k = (0.55 + hash(i + 1) * 0.7) * u, base = hz * (0.42 + hash(i + 7) * 0.4), x0 = x + hash(i + 2) * 80 * u + t * 2 * u % (230 * u);
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 - 200 * k, 0, 400 * k, base); ctx.clip();
+    for (const [dx, dy, rr] of [[-34, -16, 24], [0, -30, 34], [40, -50, 42], [84, -34, 36], [118, -20, 26], [58, -84, 32], [18, -66, 26], [150, -12, 16]]) {
+      const cx = x0 + dx * k, cy = base + dy * k, R = rr * k, gr = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.5, R * 0.1, cx, cy, R * 1.05);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.6, '#f4f7fa'); gr.addColorStop(1, '#b9c9da');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  });
+  // Miami skyline across the bay, lost in the haze
+  layer(0.04, 46 * u, (x, i) => {
+    const h = hash(i + 41); if (h < 0.35) return;
+    spr(h < 0.7 ? BG.condo : BG.vizc, x, hz + 1, H * (0.05 + hash(i + 43) * 0.08), hash(i + 44) < 0.5);
+  });
+  const hzG = ctx.createLinearGradient(0, hz - H * 0.14, 0, hz);
+  hzG.addColorStop(0, 'rgba(211,233,248,0)'); hzG.addColorStop(1, 'rgba(211,233,248,.6)');
+  ctx.fillStyle = hzG; ctx.fillRect(0, hz - H * 0.14, W, H * 0.14);
+  // the Atlantic: deep blue out far, turquoise over the sand bar
+  const sea = ctx.createLinearGradient(0, hz, 0, beachTop);
+  sea.addColorStop(0, '#1f6fa6'); sea.addColorStop(0.45, '#2593b6'); sea.addColorStop(1, '#4fc6c4');
+  ctx.fillStyle = sea; ctx.fillRect(0, hz, W, beachTop - hz + 1);
+  for (let j = 0; j < 7; j++) {   // wave crests, longer and faster the closer they are
+    const f = (j + 1) / 8, y = hz + (beachTop - hz) * f * f, len = (6 + 22 * f) * u, step = (40 + 60 * f) * u;
+    ctx.fillStyle = `rgba(255,255,255,${0.18 + 0.3 * f})`;
+    const off = camX * S * (0.05 + 0.12 * f) + t * 12 * u * f;
+    for (let i = Math.floor(off / step) - 1; i * step - off < W; i++) ctx.fillRect(i * step - off + hash(i + j * 31) * step * 0.6, y, len, Math.max(1, 1.6 * f * u));
+  }
+  for (let i = 0; i < 26; i++) {   // sun glitter on the water under the sun
+    const gx = W * 0.82 + (hash(i * 3.1) - 0.5) * 220 * u, gyy = hz + (beachTop - hz) * hash(i * 7.3), a = 0.5 + 0.5 * Math.sin(t * 4 + i * 1.7);
+    ctx.fillStyle = `rgba(255,253,235,${0.6 * a})`; ctx.fillRect(gx, gyy, 5 * u, 1.2 * u);
+  }
+  // beach: wet sand at the shore, dry sand up to the boardwalk
+  const sand = ctx.createLinearGradient(0, beachTop, 0, walkTop);
+  sand.addColorStop(0, '#cdb487'); sand.addColorStop(0.18, '#f1e2bb'); sand.addColorStop(1, '#e8d29f');
+  ctx.fillStyle = sand; ctx.fillRect(0, beachTop, W, walkTop - beachTop);
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(0, beachTop);   // foam line
+  for (let x = 0; x <= W; x += 8 * u) ctx.lineTo(x, beachTop + (1.5 + Math.sin(x * 0.02 / u + t * 1.6 + camX * 0.3) * 1.5) * u);
+  ctx.lineTo(W, beachTop - 1.5 * u); ctx.lineTo(0, beachTop - 1.5 * u); ctx.fill();
+  // palms and lifeguard stands out on the sand
+  const Lb = S * 0.18, sandY = beachTop + (walkTop - beachTop) * 0.6;
+  layer(0.3, 7 * Lb, (x, i) => {
+    const h = hash(i + 21), xx = x + hash(i + 22) * 3 * Lb;
+    if (h < 0.18) spr(BG.guard, xx, sandY, 5 * Lb, hash(i + 23) < 0.5);
+    else if (h < 0.62) spr(BG.palm, xx, sandY + 0.2 * Lb, 10 * Lb * (0.85 + 0.3 * hash(i + 24)), hash(i + 25) < 0.5);
+  });
+  // dune grass along the back of the sidewalk
+  ctx.fillStyle = '#86a54c'; ctx.fillRect(0, walkTop - 0.14 * S, W, 0.16 * S);
+  ctx.fillStyle = '#6f8f3d'; ctx.fillRect(0, walkTop - 0.03 * S, W, 0.05 * S);
+  // coconut palms planted along the boardwalk
+  const Lc = S * 0.32;
+  layer(0.6, 9 * Lc, (x, i) => {
+    if (hash(i + 61) < 0.35) return;
+    const xx = x + hash(i + 62) * 3 * Lc;
+    ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(xx + 0.6 * S, walkTop + 0.25 * S, 1.3 * S, 0.12 * S, 0, 0, 7); ctx.fill();
+    spr(BG.coco, xx, walkTop + 0.04 * S, 8 * Lc * (0.85 + 0.3 * hash(i + 63)), hash(i + 64) < 0.5);
+  });
+  // sidewalk: pale sun-bleached concrete with slab joints
   const sw = ctx.createLinearGradient(0, walkTop, 0, curbY);
-  sw.addColorStop(0, '#d6d5d2'); sw.addColorStop(1, '#bdbcb9');
+  sw.addColorStop(0, '#ece7db'); sw.addColorStop(1, '#d2cdc1');
   ctx.fillStyle = sw; ctx.fillRect(0, walkTop, W, curbY - walkTop);
-  ctx.fillStyle = '#a9a8a5';
+  ctx.fillStyle = '#bdb8ac';
   for (let wx = Math.floor(camX / 2) * 2; wx < camX + W / S; wx += 2) ctx.fillRect(sx(wx), walkTop, 0.03 * S, curbY - walkTop);
 
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - 0.5) * 24 * u * shake, (Math.random() - 0.5) * 24 * u * shake);
 
-  // trees: trunk + layered, shaded canopy
-  for (let i = Math.floor((camX - 4) / 10); i * 10 < camX + W / S + 4; i++) {
-    if (hash(i + 55) < 0.3) continue;
-    const x = sx(i * 10 + 3 + hash(i) * 3), y0 = walkTop + 0.5 * S, sc = 0.6 + hash(i + 9) * 0.35;
-    ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(x + 0.4 * S * sc, y0, 1.2 * S * sc, 0.15 * S, 0, 0, 7); ctx.fill();
-    const tr = ctx.createLinearGradient(x - 0.12 * S, 0, x + 0.12 * S, 0); tr.addColorStop(0, '#4a3524'); tr.addColorStop(1, '#6e5038');
-    ctx.fillStyle = tr; ctx.fillRect(x - 0.12 * S, y0 - 2.4 * S * sc, 0.24 * S, 2.4 * S * sc);
-    for (const [dx, dy, rr, c] of [[0, 3.2, 1.2, '#3b6334'], [-0.7, 2.6, 0.9, '#456f3c'], [0.7, 2.7, 0.9, '#4d7a42'], [0.1, 3.7, 0.8, '#5a8a4c']]) {
-      const cx = x + dx * S * sc, cy = y0 - dy * S * sc, R = rr * S * sc, gr = ctx.createRadialGradient(cx + R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
-      gr.addColorStop(0, shade(c, 1.25)); gr.addColorStop(1, shade(c, 0.75));
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
-    }
+  // hibiscus bushes at the back edge of the sidewalk
+  for (let i = Math.floor((camX - 3) / 6); i * 6 < camX + W / S + 3; i++) {
+    if (hash(i + 81) < 0.45) continue;
+    spr(BG.hibis, sx(i * 6 + hash(i + 82) * 3), walkTop + 0.12 * S, (1.0 + hash(i + 83) * 0.5) * S, hash(i + 84) < 0.5);
   }
   // street lamps
   for (let i = Math.floor((camX - 2) / 14); i * 14 < camX + W / S + 2; i++) {
@@ -702,14 +866,15 @@ function render(rdt = 0.016) {
     if (gs) {
       ctx.save(); ctx.globalAlpha = 0.28; ctx.filter = 'grayscale(1) brightness(1.6)';
       ctx.translate(sx(run.lift + gs[0]), sy(gb.r)); ctx.scale(S, -S); ctx.rotate(gs[1]);
-      drawRig(ctx, gb, { ...save.gear, helmet: '#ffffff', jersey: '#ffffff', pants: '#ffffff', boots: '#ffffff', gloves: '#ffffff', accent: '#ffffff' }, { ang: gs[1], x: run.lift + gs[0], leg: 0, hands: false, alpha: 0.28 });
+      drawRig(ctx, gb, { ...save.gear, helmet: '#ffffff', jersey: '#ffffff', pants: '#ffffff', boots: '#ffffff', gloves: '#ffffff', accent: '#ffffff' }, { ang: gs[1], x: run.lift + gs[0], hands: false, alpha: 0.28 });
       ctx.restore();
     }
   }
   // bike + rider
   ctx.save();
   ctx.translate(sx(v.x), sy(ground(v.x) + b.r)); ctx.scale(S, -S); ctx.rotate(v.ang);
-  drawRig(ctx, b, save.gear, { ang: v.ang, x: v.x, sp: v.sp, leg: run ? run.leg : 0, hands: run ? held('hands') && run.ang > 0.12 && run.state === 'ride' : false, noRider: crashed });
+  drawRig(ctx, b, save.gear, { ang: v.ang, x: v.x, sp: v.sp, trick: run && run.state === 'ride' ? run.trick : null, stand: run ? run.stand : 0, bend: run ? run.bend : 0,
+    hands: run ? held('hands') && run.ang > 0.12 && run.state === 'ride' : false, noRider: crashed });
   ctx.restore();
   ctx.restore();
   if (crashed) {
@@ -721,23 +886,26 @@ function render(rdt = 0.016) {
 }
 
 function hud(r, u) {
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 5 * u; ctx.shadowOffsetY = 1.5 * u;   // readable over bright clouds
   ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
   ctx.font = `italic 900 ${34 * u}px system-ui,sans-serif`; ctx.fillText(`${Math.floor(r.meters)} m`, 16 * u, 44 * u);
   ctx.font = `bold ${15 * u}px system-ui,sans-serif`; ctx.fillText(`${Math.floor(r.score)} pts`, 16 * u, 66 * u);
   if (r.state === 'ride' && r.lift !== null) {
     ctx.fillStyle = r.mult >= 3 ? '#ff4fa3' : r.mult >= 2 ? '#2ecc71' : '#ffd400';
     ctx.font = `900 ${20 * u}px system-ui,sans-serif`; ctx.fillText(`x${r.mult.toFixed(1)}`, 16 * u, 92 * u);
+    if (r.combo > 1 && r.comboT > 0) { ctx.fillStyle = '#9cf'; ctx.fillText(`COMBO x${r.combo}`, 16 * u, 116 * u); ctx.fillStyle = '#9cf8'; ctx.fillRect(16 * u, 122 * u, 90 * u * r.comboT / COMBO_T, 4 * u); }
   }
   ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = `bold ${16 * u}px system-ui,sans-serif`;
   ctx.fillText(`${Math.round(r.v * 3.6)} km/h`, W - 16 * u, 30 * u);
   // balance meter: red = loop-out danger, green = 12 o'clock
   const mx = W - 34 * u, my = 42 * u, mh = 150 * u, mw = 16 * u, yOf = a => my + mh * (1 - a / MAX);
+  ctx.shadowColor = 'transparent';
   ctx.fillStyle = '#0007'; ctx.fillRect(mx, my, mw, mh);
   ctx.fillStyle = '#e74c3c'; ctx.fillRect(mx, my, mw, yOf(1.55) - my);
   ctx.fillStyle = '#2ecc71'; ctx.fillRect(mx, yOf(TWELVE[1]), mw, yOf(TWELVE[0]) - yOf(TWELVE[1]));
   ctx.fillStyle = '#fff'; ctx.fillRect(mx - 5 * u, yOf(Math.min(r.ang, MAX)) - 2 * u, mw + 10 * u, 4 * u);
 
-  ctx.textAlign = 'center';
+  ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,.55)';
   if (r.state === 'ride' && r.lift === null && Math.sin(t * 6) > -0.3) {
     ctx.font = `900 ${20 * u}px system-ui,sans-serif`; ctx.fillStyle = '#fff';
     ctx.fillText(document.body.classList.contains('touch') ? 'HOLD GAS TO POP A WHEELIE' : 'HOLD SPACE TO POP A WHEELIE', W / 2, H * 0.3);
@@ -747,7 +915,7 @@ function hud(r, u) {
     ctx.font = `italic 900 ${22 * u}px system-ui,sans-serif`;
     ctx.fillText(p.txt, W / 2, H * 0.22 + i * 28 * u - p.age * 24 * u);
   });
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; ctx.shadowColor = 'transparent';
 }
 
 // ---------- garage menu ----------
@@ -784,7 +952,7 @@ function drawPreview(b, owned) {
   const S = h / 2.25, gy = h * 0.88;
   g.fillStyle = '#ffffff12'; g.fillRect(0, gy, w, h - gy);
   g.save(); g.translate(w / 2 - b.wb / 2 * S - 0.1 * S, gy - b.r * S); g.scale(S, -S); g.rotate(0.12);
-  drawRig(g, b, save.gear, { ang: 0.12, x: 0.3, leg: 0, hands: false }); g.restore();
+  drawRig(g, b, save.gear, { ang: 0.12, x: 0.3, hands: false }); g.restore();
   if (!owned) {
     g.fillStyle = '#000a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = `900 ${h / 8}px system-ui,sans-serif`; g.fillText(`🔒 🪙 ${b.price}`, w / 2, h / 2);
