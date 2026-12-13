@@ -59,7 +59,10 @@ body.touch.riding #ctrl{display:flex}
   <h3>MISSIONS</h3><div id="mis"></div>
   <button class="btn big" id="action">RIDE</button>
   <div class="help">GAS: Space / W / ↑ &nbsp;·&nbsp; REAR BRAKE: S / ↓ &nbsp;·&nbsp; NO HANDS: A / ← (hold) &nbsp;·&nbsp; LEG OVER: D / →<br>
-  Hold the green 12 o'clock zone for x2. No-handers x3 — but you can't throttle with no hands. Drag the plastic rear fender for scrapes (x2).</div>
+  Hold the green 12 o'clock zone for x2. No-handers x3 — but you can't throttle with no hands. Drag the plastic rear fender for scrapes (x2).<br>
+  3D models: <a style="color:#9cf" href="https://sketchfab.com/3d-models/1e05c173835549cc9f327e04e6762dd4" target="_blank" rel="noopener">"Talaria Sting R MX4"</a> by nicknothom and
+  <a style="color:#9cf" href="https://sketchfab.com/3d-models/50bddf268cc74f198e36068cc2e3d71c" target="_blank" rel="noopener">"Stark Varg Mx1"</a> by hariroosi30, licensed
+  <a style="color:#9cf" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, rendered to 2D.</div>
 </div></div>
 
 <div id="results" class="ov hidden"><div class="panel res">
@@ -94,9 +97,9 @@ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'
 const BIKES = [
   { id: 'zap',   name: 'Zap Cruiser', type: 'pedal', desc: 'Pedal-assist e-bike. Slow, forgiving, perfect to learn on.', price: 0,    power: 13, weight: 11, damp: 5.5, top: 9,  accel: 4,  wb: 1.10, r: 0.34, rf: 0.34 },
   { id: 'bee',   name: 'Volt Bee',    type: 'moto',  desc: 'Light electric dirt bike. Pops up easy, twitchy at the top.', price: 400,  power: 15, weight: 12, damp: 5.7, top: 13, accel: 6,  wb: 1.255, r: 0.31, rf: 0.33, style: 'lbx' },
-  { id: 'sting', name: 'Stinger X',   type: 'moto',  desc: 'Bigger battery, more torque. The all-rounder.',               price: 900,  power: 16, weight: 12.5, damp: 6.2, top: 15, accel: 7,  wb: 1.25, r: 0.31, rf: 0.31, style: 'sting' },
+  { id: 'sting', name: 'Stinger X',   type: 'moto',  desc: 'Bigger battery, more torque. The all-rounder.',               price: 900,  power: 16, weight: 12.5, damp: 6.2, top: 15, accel: 7,  wb: 1.25, r: 0.316, rf: 0.303, style: 'sting' },
   { id: 'ultra', name: 'Ultra Bolt',  type: 'moto',  desc: 'Heavy and stupid torquey. Stable, but hard to save.',         price: 1800, power: 18, weight: 14, damp: 7.2, top: 18, accel: 8,  wb: 1.38, r: 0.33, rf: 0.33, style: 'ultra' },
-  { id: 'temp',  name: 'Tempest 80',  type: 'mx',    desc: 'Full-size electric motocross. Absolutely unhinged.',          price: 3500, power: 20, weight: 13, damp: 7.2, top: 22, accel: 10, wb: 1.487, r: 0.34, rf: 0.37, style: 'varg' },
+  { id: 'temp',  name: 'Tempest 80',  type: 'mx',    desc: 'Full-size electric motocross. Absolutely unhinged.',          price: 3500, power: 20, weight: 13, damp: 7.2, top: 22, accel: 10, wb: 1.487, r: 0.332, rf: 0.362, style: 'varg' },
 ];
 const COLORS = ['#ff3b3b', '#ff8c1a', '#ffd400', '#2ecc71', '#1e90ff', '#9b59b6', '#ff4fa3', '#eeeeee', '#333333'];
 const PARTS = [['frame', 'Paint'], ['jersey', 'Jersey'], ['helmet', 'Helmet'], ['rims', 'Rims']];
@@ -331,11 +334,21 @@ function drawMoto(g, b, col, pose) {
   const hip = q(sh.hip);
   return { seat: [hip[0], hip[1] - 0.05], hand: grip, peg };
 }
+// Real 3D models rendered to side-view sprites (CC BY 4.0, credited in the garage). ax/ay = rear axle in sprite pixels.
+const SPRITES = {
+  sting: { src: 'bikes/sting.webp', ax: 120.4, ay: 266.2, ppm: 360, hip: [0.34, 0.52], grip: [0.93, 0.70], peg: [0.47, 0.11] },
+  temp:  { src: 'bikes/varg.webp',  ax: 131.1, ay: 365.2, ppm: 360, hip: [0.50, 0.68], grip: [0.93, 0.94], peg: [0.53, 0.08] },
+};
+for (const sp of Object.values(SPRITES)) { sp.img = new Image(); sp.img.src = sp.src; }
 // Caller puts the origin on the rear axle, y up, already rotated by the wheelie angle.
 function drawRig(g, b, col, pose) {
   g.lineCap = 'round'; g.lineJoin = 'round';
   let seat, hand, peg;
-  if (b.type === 'pedal') {
+  const sp = SPRITES[b.id];
+  if (sp && sp.img.complete && sp.img.naturalWidth) {
+    g.save(); g.scale(1 / sp.ppm, -1 / sp.ppm); g.drawImage(sp.img, -sp.ax, -sp.ay); g.restore();
+    seat = [sp.hip[0], sp.hip[1] - 0.05]; hand = sp.grip; peg = sp.peg;
+  } else if (b.type === 'pedal') {
     const k = b.wb / 1.1, q = (x, y) => [x * k, y * k];
     wheel(g, 0, 0, b.r, col.rims, pose.spin, false); wheel(g, b.wb, 0, b.r, col.rims, pose.spin, false);
     const BB = q(0.45, 0.08), st = q(0.36, 0.78), hd = q(0.92, 0.72), hb = q(0.95, 0.55);
