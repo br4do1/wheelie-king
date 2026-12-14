@@ -124,9 +124,10 @@ const BIKES = [
 // Real 3D models rendered to side-view sprite atlases (CC BY 4.0, credited in the garage) at SPR_PPM pixels per meter.
 // Atlas: back body, front body, dark outline glow (stacked); rear wheel, front wheel, rear fender tail on the right.
 // tail = [sx, sy, w, h, x, y in the body layer], hinge = where the plastic fender flexes (m). ax/ay = rear axle in the body layer,
+// c0/c1 = measured tyre centre relative to the axle (px) + rolling radius (m): each wheel spins about its own centre.
 // fy = front axle height above the rear axle (m). seat/grip/peg = where the rider sits, holds, stands (m, rear axle = origin).
 const SPR_PPM = 280;
-const SPR = {"bee":{"bw":549,"bh":329,"ax":97.1,"ay":232.7,"fy":0.0154,"r":0.309,"rf":0.325,"w0":[549,0,181,181],"w1":[549,181,190,190],"tail":[549,371,53,33,100,60],"hinge":[0.2,0.57],"seat":[0.47,0.56],"grip":[0.92,0.75],"peg":[0.51,0.07]},"sting":{"bw":548,"bh":320,"ax":97.1,"ay":219.8,"fy":0.0023,"r":0.312,"rf":0.325,"w0":[548,0,182,182],"w1":[548,182,190,190],"tail":[548,372,70,24,69,56],"hinge":[0.15,0.55],"seat":[0.5,0.53],"grip":[1.01,0.68],"peg":[0.56,0.03]},"temp":{"bw":621,"bh":382,"ax":99.7,"ay":287.5,"fy":0.0182,"r":0.302,"rf":0.319,"w0":[621,0,177,177],"w1":[621,177,186,186],"tail":[621,363,102,37,31,91],"hinge":[0.12,0.62],"seat":[0.65,0.66],"grip":[0.945,0.955],"peg":[0.6,0.12]},"tsm":{"bw":615,"bh":371,"ax":100.1,"ay":271.5,"fy":0.0126,"r":0.322,"rf":0.336,"w0":[615,0,188,188],"w1":[615,188,196,196],"tail":[615,384,100,40,34,82],"hinge":[0.12,0.6],"seat":[0.66,0.65],"grip":[0.96,0.925],"peg":[0.575,0.1]},"yz":{"bw":628,"bh":375,"ax":104.5,"ay":271.0,"fy":0.0158,"r":0.336,"rf":0.351,"w0":[628,0,196,196],"w1":[628,196,205,205],"tail":[628,401,108,46,25,80],"hinge":[0.1,0.64],"seat":[0.54,0.675],"grip":[0.987,0.954],"peg":[0.51,0.09]},"ktm":{"bw":620,"bh":393,"ax":104.6,"ay":288.8,"fy":-0.0064,"r":0.338,"rf":0.326,"w0":[620,0,197,197],"w1":[620,197,190,190],"tail":[620,387,115,60,23,98],"hinge":[0.12,0.6],"seat":[0.52,0.66],"grip":[0.86,0.8],"peg":[0.43,0.06]}};
+const SPR = {"bee":{"bw":576,"bh":347,"ax":110.1,"ay":232.7,"fy":0.0154,"r":0.309,"rf":0.325,"w0":[576,0,208,208],"w1":[576,208,219,219],"c0":[0.21,-0.72,0.3116],"c1":[-0.7,3.36,0.315],"tail":[576,427,53,33,113,60],"hinge":[0.2,0.57],"seat":[0.47,0.56],"grip":[0.92,0.75],"peg":[0.51,0.07]},"sting":{"bw":574,"bh":343,"ax":111.1,"ay":219.8,"fy":0.0023,"r":0.312,"rf":0.325,"w0":[574,0,210,210],"w1":[574,210,219,219],"c0":[0.01,-0.59,0.3138],"c1":[-1.64,9.34,0.3004],"tail":[574,429,70,24,83,56],"hinge":[0.15,0.55],"seat":[0.5,0.53],"grip":[1.01,0.68],"peg":[0.56,0.03]},"temp":{"bw":637,"bh":389,"ax":107.7,"ay":287.5,"fy":0.0182,"r":0.302,"rf":0.319,"w0":[637,0,204,204],"w1":[637,204,215,215],"c0":[0.5,-6.33,0.3313],"c1":[-0.21,-6.35,0.3484],"tail":[637,419,102,37,39,91],"hinge":[0.12,0.62],"seat":[0.65,0.66],"grip":[0.945,0.955],"peg":[0.6,0.12]},"tsm":{"bw":645,"bh":386,"ax":115.1,"ay":271.5,"fy":0.0126,"r":0.322,"rf":0.336,"w0":[645,0,217,217],"w1":[645,217,226,226],"c0":[0.0,0.0,0.323],"c1":[-0.0,0.0,0.3356],"tail":[645,443,100,40,49,82],"hinge":[0.12,0.6],"seat":[0.66,0.65],"grip":[0.96,0.925],"peg":[0.575,0.1]},"yz":{"bw":659,"bh":390,"ax":119.5,"ay":271.0,"fy":0.0158,"r":0.336,"rf":0.351,"w0":[659,0,227,227],"w1":[659,227,236,236],"c0":[0.07,0.07,0.3307],"c1":[0.03,-0.16,0.3485],"tail":[659,463,108,46,40,80],"hinge":[0.1,0.64],"seat":[0.54,0.675],"grip":[0.987,0.954],"peg":[0.51,0.09]},"ktm":{"bw":650,"bh":408,"ax":119.6,"ay":288.8,"fy":-0.0064,"r":0.338,"rf":0.326,"w0":[650,0,227,227],"w1":[650,227,220,220],"c0":[0.0,0.01,0.3339],"c1":[0.1,-2.66,0.3297],"tail":[650,447,115,60,38,98],"hinge":[0.12,0.6],"seat":[0.52,0.66],"grip":[0.86,0.8],"peg":[0.43,0.06]}};
 // Rear fender tip (m, rear axle = origin, y up): what drags on the road in a deep wheelie.
 const TAIL = { bee: [0.01, 0.61], sting: [-0.10, 0.58], ktm: [-0.29, 0.67], temp: [-0.25, 0.69], tsm: [-0.23, 0.67], yz: [-0.28, 0.71] };
 const BG = {}; for (const k of ['coco', 'palm', 'condo', 'vizc', 'guard', 'hibis']) { BG[k] = new Image(); BG[k].src = `bg/${k}.webp`; }
@@ -350,16 +351,18 @@ function drawBikeLayer(g, b, layer, pose) {
       g.drawImage(img, tx + c0, ty, cw, th, x0 + c0, y0, cw, th); g.restore();
     });
   } else {
-    // wheels spin; at speed add two faint trailing copies so the spokes blur like a camera would see them
-    const blur = Math.min(0.35, (pose.sp || 0) * 0.012);
-    for (const [w, cx, cy, r] of [[m.w0, 0, 0, b.r], [m.w1, b.wb * SPR_PPM, -m.fy * SPR_PPM, b.rf]]) {
-      const a = (pose.x || 0) / r;
-      for (const [da, al] of blur > 0.02 ? [[-blur, 0.35], [-blur / 2, 0.5], [0, 1]] : [[0, 1]]) {
-        g.globalAlpha = (pose.alpha || 1) * al; g.save(); g.translate(cx, cy); g.rotate(a + da);
+    // Wheels roll without slipping: angle = distance / rolling radius. Fast spokes get a camera shutter blur
+    // (copies spread over 1/120 s of rotation, averaged) so they smear instead of strobing backwards.
+    const base = pose.alpha || 1;
+    for (const [w, c, ox, oy, extra] of [[m.w0, m.c0, 0, 0, pose.slip || 0], [m.w1, m.c1, b.wb * SPR_PPM, -m.fy * SPR_PPM, 0]]) {
+      const R = c[2], a = ((pose.x || 0) + extra) / R, span = ((pose.sp || 0) + (extra ? (pose.slipV || 0) : 0)) / R / 120;
+      const K = Math.min(12, Math.max(1, Math.ceil(span / 0.035)));
+      for (let i = 0; i < K; i++) {
+        g.globalAlpha = base / (i + 1); g.save(); g.translate(ox + c[0], oy + c[1]); g.rotate(a - (K > 1 ? span * i / (K - 1) : 0));
         g.drawImage(img, w[0], w[1], w[2], w[3], -w[2] / 2, -w[3] / 2, w[2], w[3]); g.restore();
       }
     }
-    g.globalAlpha = pose.alpha || 1;
+    g.globalAlpha = base;
   }
   g.restore(); return true;
 }
@@ -547,7 +550,7 @@ const pop = (txt, col = '#fff') => { popups.push({ txt, col, age: 0 }); if (popu
 
 function startRun() {
   const b = BIKES.find(x => x.id === save.bike) || BIKES[0];
-  run = { b, e: eff(b), x: 0, v: 4, ang: 0, vel: 0, wob: 0, meters: 0, score: 0, lift: null, trick: null, stand: 0, standT: 0, standMax: 0, combo: 0, comboT: 0, bestCombo: 0, last: null, counts: {}, named: 0, bend: 0, bendV: 0, handsT: 0, twT: 0,
+  run = { b, e: eff(b), x: 0, v: 4, ang: 0, vel: 0, wob: 0, meters: 0, score: 0, lift: null, trick: null, stand: 0, standT: 0, standMax: 0, combo: 0, comboT: 0, bestCombo: 0, last: null, counts: {}, named: 0, bend: 0, bendV: 0, slip: 0, slipV: 0, handsT: 0, twT: 0,
           hiD: false, loD: false, scraping: false, scrT: 0, tricks: 0, legs: 0, clutches: 0, lt: 0, trail: [], doneNow: [], state: 'ride', ts: 1, slow: false, endT: 0, shown: false, why: '', mile: 1, mult: 1, rag: null };
   particles.length = 0; popups.length = 0; for (const k in pressed) pressed[k] = false;
   $('menu').classList.add('hidden'); $('results').classList.add('hidden');
@@ -664,6 +667,7 @@ function ride(r, dt) {
   }
 
   // a little tyre smoke off the rear contact patch while the throttle is pinned at low speed
+  r.slipV = curGas && r.v < r.e.top * 0.6 ? 5 : 0; r.slip += r.slipV * dt;   // rear tyre spins up a little faster than the ground while it smokes
   if (curGas && r.v < r.e.top * 0.6 && Math.random() < 0.5) particles.push({ x: r.x - 0.1, y: 0.06, vx: -0.6 - Math.random(), vy: 0.3 + Math.random() * 0.5, life: 0, max: 0.9, col: '#d8d8dc', size: 0.1, g: -0.3, smoke: 1 });
 }
 
@@ -873,7 +877,7 @@ function render(rdt = 0.016) {
   // bike + rider
   ctx.save();
   ctx.translate(sx(v.x), sy(ground(v.x) + b.r)); ctx.scale(S, -S); ctx.rotate(v.ang);
-  drawRig(ctx, b, save.gear, { ang: v.ang, x: v.x, sp: v.sp, trick: run && run.state === 'ride' ? run.trick : null, stand: run ? run.stand : 0, bend: run ? run.bend : 0,
+  drawRig(ctx, b, save.gear, { ang: v.ang, x: v.x, sp: v.sp, trick: run && run.state === 'ride' ? run.trick : null, stand: run ? run.stand : 0, bend: run ? run.bend : 0, slip: run ? run.slip : 0, slipV: run && run.state === 'ride' ? run.slipV : 0,
     hands: run ? held('hands') && run.ang > 0.12 && run.state === 'ride' : false, noRider: crashed });
   ctx.restore();
   ctx.restore();
